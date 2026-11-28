@@ -350,6 +350,67 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
+	public void RunsALineSkippingARowThroughAnEmptyCell()
+	{
+		// Base's line to Leaf skips the row of Base's three children; without
+		// its placeholder lined up under Base, it runs through Mid.
+		UMLDiagram diagram = Build(
+			"class Base",
+			"class Left",
+			"class Mid",
+			"class Right",
+			"class Leaf",
+			"Left --|> Base",
+			"Mid --|> Base",
+			"Right --|> Base",
+			"Leaf --|> Mid",
+			"Base *-- Leaf"
+		);
+
+		AssertLinesClear(diagram, LinesOf(diagram));
+
+		// Where the line crosses the middle row, there is a cell, and it is empty.
+		float crossing = (CellOf(diagram, "Base").X + CellOf(diagram, "Leaf").X) / 2.0f;
+		Assert.Equal(Mathf.Round(crossing), crossing);
+		Assert.DoesNotContain(
+			diagram.Nodes,
+			node => CellOf(diagram, node.Name) == new Vector2(crossing, 1)
+		);
+	}
+
+	[Fact]
+	public void KeepsTwoLinesSkippingARowFromOneNodeClear()
+	{
+		// P's lines to R and S both skip the row of Q1–Q3 and want the column
+		// straight below P.
+		UMLDiagram diagram = Build(
+			"class P",
+			"class Q1",
+			"class Q2",
+			"class Q3",
+			"class R",
+			"class S",
+			"Q1 --|> P",
+			"Q2 --|> P",
+			"Q3 --|> P",
+			"R --|> Q2",
+			"S --|> Q2",
+			"P *-- R",
+			"P *-- S"
+		);
+
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void PutsAParentStraightAboveItsOnlyChild()
+	{
+		UMLDiagram diagram = Build("class Friend", "class Base", "class Derived", "Derived --|> Base", "Friend --> Base");
+
+		Assert.Equal(CellOf(diagram, "Base").X, CellOf(diagram, "Derived").X);
+	}
+
+	[Fact]
 	public void BreaksACycleWhereverItIsDeclared()
 	{
 		UMLDiagram diagram = Build("class C", "class A", "class B", "A *-- B", "B *-- C", "C *-- A");

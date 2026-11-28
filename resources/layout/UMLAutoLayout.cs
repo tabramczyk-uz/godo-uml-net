@@ -14,7 +14,9 @@ using Godot;
 /// hierarchical relationships are read as "this one belongs above that one",
 /// nodes are pushed as far down as those relationships require, and each row
 /// is then ordered, by every relationship, to keep the lines between rows as
-/// untangled as the barycentre rule can manage.
+/// untangled as the barycentre rule can manage. Finally every node gets a
+/// grid column (<see cref="UMLColumnAssignment"/>), chosen so that the
+/// straight lines run clear of the nodes they pass.
 ///
 /// In an association group nothing belongs above anything else, so it is laid
 /// out radially around its most connected node instead
@@ -352,11 +354,18 @@ public static class UMLAutoLayout
 		(List<(int From, int To)> hierarchy, List<(int From, int To)> pulls) = BuildEdges(relationships, indices);
 		List<(int From, int To)> edges = BreakCycles(nodes.Count, hierarchy);
 		int[] layers = AssignLayers(nodes.Count, edges);
-		(edges, layers) = SplitLongEdges(edges, layers);
+		(edges, layers, List<(int Top, int Bottom)> lineEnds) = SplitLongEdges(edges, layers);
 		List<List<int>> rows = GroupIntoRows(layers.Length, layers);
 
 		OrderRows(rows, [.. edges, .. pulls], layers);
-		return PlaceRows(nodes, rows);
+		int[] columns = new UMLColumnAssignment(
+			rows,
+			[.. edges, .. pulls],
+			layers,
+			lineEnds,
+			nodes.Count
+		).Assign();
+		return PlaceRows(nodes, columns, layers);
 	}
 
 	/// <summary>
@@ -632,18 +641,22 @@ public static class UMLAutoLayout
 	/// Breaks every edge that skips rows into a chain through a placeholder in
 	/// each row it crosses. Lines are drawn straight, so an edge from row 0 to
 	/// row 2 would otherwise run through whatever sits below its upper end in
-	/// row 1; the placeholder takes a cell there, and the row ordering keeps
-	/// the nodes of that row out of its way. Placeholders are numbered on from
-	/// the real nodes, and the returned layers cover them too. They are ordered
-	/// like nodes but never placed.
+	/// row 1; the placeholder takes a cell there, and
+	/// <see cref="UMLColumnAssignment"/> puts that cell where the line crosses
+	/// the row. Placeholders are numbered on from the real nodes, and the
+	/// returned layers cover them too. They are ordered like nodes but never
+	/// placed. <c>LineEnds</c> holds, for each placeholder in the same order,
+	/// the two nodes its line runs between, the upper one first.
 	/// </summary>
-	private static (List<(int From, int To)> Edges, int[] Layers) SplitLongEdges(
-		List<(int From, int To)> edges,
-		int[] layers
-	)
+	private static (
+		List<(int From, int To)> Edges,
+		int[] Layers,
+		List<(int Top, int Bottom)> LineEnds
+	) SplitLongEdges(List<(int From, int To)> edges, int[] layers)
 	{
 		List<int> allLayers = [.. layers];
 		List<(int From, int To)> split = [];
+		List<(int Top, int Bottom)> lineEnds = [];
 
 		foreach ((int from, int to) in edges)
 		{
@@ -652,6 +665,7 @@ public static class UMLAutoLayout
 			{
 				int placeholder = allLayers.Count;
 				allLayers.Add(layer);
+				lineEnds.Add((from, to));
 				split.Add((previous, placeholder));
 				previous = placeholder;
 			}
@@ -659,7 +673,7 @@ public static class UMLAutoLayout
 			split.Add((previous, to));
 		}
 
-		return (split, allLayers.ToArray());
+		return (split, allLayers.ToArray(), lineEnds);
 	}
 
 	private static List<List<int>> GroupIntoRows(int nodeCount, int[] layers)
@@ -776,32 +790,20 @@ public static class UMLAutoLayout
 	}
 
 	/// <summary>
-	/// Turns the ordered rows into a block, each row centred on the widest.
+	/// Turns the columns from <see cref="UMLColumnAssignment"/> into a block, one
+	/// row per layer. Placeholders count towards the block's width, since the
+	/// cells they keep free belong to it, but are not placed.
 	/// </summary>
-	private static Block PlaceRows(List<UMLNode> nodes, List<List<int>> rows)
+	private static Block PlaceRows(List<UMLNode> nodes, int[] columns, int[] layers)
 	{
 		var offsets = new Dictionary<UMLNode, Vector2>(nodes.Count);
-
-		int widestRow = 0;
-		foreach (List<int> row in rows)
+		for (int node = 0; node < nodes.Count; node++)
 		{
-			widestRow = row.Count > widestRow ? row.Count : widestRow;
+			offsets[nodes[node]] = new Vector2(columns[node] * ColumnSpacing, layers[node] * RowSpacing);
 		}
 
-		for (int row = 0; row < rows.Count; row++)
-		{
-			float indent = (widestRow - rows[row].Count) * ColumnSpacing / 2.0f;
-			for (int column = 0; column < rows[row].Count; column++)
-			{
-				// A placeholder from SplitLongEdges only keeps its cell free.
-				int node = rows[row][column];
-				if (node < nodes.Count)
-				{
-					offsets[nodes[node]] = new Vector2(indent + (column * ColumnSpacing), row * RowSpacing);
-				}
-			}
-		}
-
-		return new Block(offsets, widestRow, rows.Count);
+		int width = columns.Length == 0 ? 0 : columns.Max() + 1;
+		int height = layers.Length == 0 ? 0 : layers.Max() + 1;
+		return new Block(offsets, width, height);
 	}
 }
