@@ -300,8 +300,10 @@ public class UMLAutoLayoutTests
 	}
 
 	/// <summary>
-	/// Whether the straight line drawn between the centres of two nodes runs
-	/// through a third, taking every node to be the estimated size.
+	/// Whether the straight line drawn between the centres of two nodes touches
+	/// a third, taking every node to be the estimated size. The part of the line
+	/// inside its own two nodes is never drawn, but it can't reach a third node
+	/// unless the nodes overlap, so the centres stand in for the outlines.
 	/// </summary>
 	private static bool LineCrosses(UMLDiagram diagram, string from, string to, string through)
 	{
@@ -310,15 +312,7 @@ public class UMLAutoLayoutTests
 		Vector2 end = diagram.FindNode(to).Position.Value + half;
 		Rect2 box = new(diagram.FindNode(through).Position.Value, UMLAutoLayout.EstimatedNodeSize);
 
-		for (int i = 0; i <= 100; i++)
-		{
-			if (box.HasPoint(start.Lerp(end, i / 100.0f)))
-			{
-				return true;
-			}
-		}
-
-		return false;
+		return UMLGeometry.SegmentIntersectsRect(start, end, box);
 	}
 
 	[Fact]
