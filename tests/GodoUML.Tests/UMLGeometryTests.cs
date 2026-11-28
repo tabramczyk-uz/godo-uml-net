@@ -126,4 +126,48 @@ public class UMLGeometryTests
 		Assert.Equal(new Vector2(200.0f, 50.0f), points[0]);
 		Assert.All(points, point => Assert.Equal(1.0f, EllipseEquation(point), 4));
 	}
+
+	private static readonly Rect2 Obstacle = new(new Vector2(100.0f, 100.0f), new Vector2(160.0f, 100.0f));
+
+	private static bool Hits(Vector2 start, Vector2 end) =>
+		UMLGeometry.SegmentIntersectsRect(start, end, Obstacle);
+
+	[Fact]
+	public void FindsASegmentRunningThroughARect()
+	{
+		Assert.True(Hits(new(0.0f, 150.0f), new(400.0f, 150.0f)));
+		Assert.True(Hits(new(0.0f, 0.0f), new(400.0f, 300.0f)));
+	}
+
+	[Fact]
+	public void FindsASegmentEndingInsideARect()
+	{
+		Assert.True(Hits(new(0.0f, 0.0f), new(150.0f, 150.0f)));
+	}
+
+	[Fact]
+	public void CountsTouchingTheOutline()
+	{
+		Assert.True(Hits(new(0.0f, 100.0f), new(400.0f, 100.0f)));
+	}
+
+	[Fact]
+	public void MissesASegmentPassingBesideARect()
+	{
+		Assert.False(Hits(new(0.0f, 50.0f), new(400.0f, 50.0f)));
+		Assert.False(Hits(new(300.0f, 0.0f), new(300.0f, 400.0f)));
+	}
+
+	[Fact]
+	public void MissesASegmentPassingACornerDiagonally()
+	{
+		// The line x + y = 180 passes the top-left corner (100, 100) on the outside.
+		Assert.False(Hits(new(0.0f, 180.0f), new(180.0f, 0.0f)));
+	}
+
+	[Fact]
+	public void MissesASegmentStoppingShortOfARect()
+	{
+		Assert.False(Hits(new(0.0f, 150.0f), new(90.0f, 150.0f)));
+	}
 }

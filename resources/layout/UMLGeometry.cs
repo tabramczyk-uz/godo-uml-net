@@ -24,6 +24,56 @@ public static class UMLGeometry
 	}
 
 	/// <summary>
+	/// Whether the segment from <paramref name="start"/> to <paramref name="end"/>
+	/// touches <paramref name="rect"/>, its outline included. The auto-layout's
+	/// tests use it to check that a relationship line stays clear of the other
+	/// nodes.
+	///
+	/// The segment is cut down to the part inside each pair of the rect's
+	/// opposite sides in turn (the Liang–Barsky method): the line's parameter t
+	/// runs from 0 at the start to 1 at the end, and each side narrows the range
+	/// [enter, leave] of t that lies inside. If the range empties, the segment
+	/// misses.
+	/// </summary>
+	public static bool SegmentIntersectsRect(Vector2 start, Vector2 end, Rect2 rect)
+	{
+		Vector2 direction = end - start;
+		float enter = 0.0f;
+		float leave = 1.0f;
+
+		// For each axis: the slab between the rect's two sides on it.
+		foreach (
+			(float origin, float delta, float low, float high) in new[]
+			{
+				(start.X, direction.X, rect.Position.X, rect.End.X),
+				(start.Y, direction.Y, rect.Position.Y, rect.End.Y),
+			}
+		)
+		{
+			if (delta == 0.0f)
+			{
+				if (origin < low || origin > high)
+				{
+					return false;
+				}
+
+				continue;
+			}
+
+			float t1 = (low - origin) / delta;
+			float t2 = (high - origin) / delta;
+			enter = Mathf.Max(enter, Mathf.Min(t1, t2));
+			leave = Mathf.Min(leave, Mathf.Max(t1, t2));
+			if (enter > leave)
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/// <summary>
 	/// Finds the point where the segment from <paramref name="origin"/> (inside
 	/// <paramref name="rect"/>) toward <paramref name="towards"/> leaves the
 	/// rect, so relationship lines and their endings start at the node's edge
