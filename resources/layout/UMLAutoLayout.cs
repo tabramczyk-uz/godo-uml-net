@@ -370,6 +370,7 @@ public static class UMLAutoLayout
 		List<List<int>> rows = GroupIntoRows(layers.Length, layers);
 
 		OrderRows(rows, [.. edges, .. sameRow], layers);
+		GatherSameRowNeighbours(rows, sameRow, edges, layers, nodes.Count);
 		int[] columns = new UMLColumnAssignment(
 			rows,
 			[.. edges, .. sameRow],
@@ -732,6 +733,153 @@ public static class UMLAutoLayout
 				UpdatePositions(rows, positions);
 			}
 		}
+	}
+
+	/// <summary>
+	/// Two nodes of one row joined by a relationship have a straight line
+	/// along the row, which runs through every node standing between them. The
+	/// barycentre sweeps only look at the rows above and below, so this pass
+	/// moves one of the two next to the other wherever that leaves fewer such
+	/// lines, preferring the move that crosses the fewest lines to the
+	/// neighbouring rows. Some rows can't be fixed, such as three nodes each
+	/// joined to both others; those keep a line through a node.
+	/// </summary>
+	private static void GatherSameRowNeighbours(
+		List<List<int>> rows,
+		List<(int From, int To)> sameRow,
+		List<(int From, int To)> betweenRows,
+		int[] layers,
+		int nodeCount
+	)
+	{
+		int[] positions = new int[layers.Length];
+		UpdatePositions(rows, positions);
+
+		foreach (List<int> row in rows)
+		{
+			if (row.Count < 3)
+			{
+				continue;
+			}
+
+			int layer = layers[row[0]];
+			List<(int From, int To)> joins = sameRow.Where(join => layers[join.From] == layer).ToList();
+			List<(int From, int To)> outgoing = betweenRows
+				.Where(edge => layers[edge.From] == layer || layers[edge.To] == layer)
+				.Select(edge => layers[edge.From] == layer ? edge : (edge.To, edge.From))
+				.ToList();
+			if (joins.Count == 0)
+			{
+				continue;
+			}
+
+			(int Apart, int Crossings) Cost(List<int> order)
+			{
+				for (int i = 0; i < order.Count; i++)
+				{
+					positions[order[i]] = i;
+				}
+
+				return (
+					CountApart(order, joins, positions, nodeCount),
+					CountCrossings(outgoing, positions, layers)
+				);
+			}
+
+			// Every move taken leaves fewer joins apart, so this ends.
+			(int Apart, int Crossings) cost = Cost(row);
+			bool improved = true;
+			while (improved)
+			{
+				improved = false;
+				foreach ((int from, int to) in joins)
+				{
+					List<int> best = null;
+					(int Apart, int Crossings) bestCost = cost;
+					foreach ((int stay, int move) in new[] { (from, to), (to, from) })
+					{
+						List<int> candidate = MoveBeside(row, stay, move);
+						(int Apart, int Crossings) candidateCost = Cost(candidate);
+						if (
+							candidateCost.Apart < cost.Apart
+							&& (best == null || candidateCost.CompareTo(bestCost) < 0)
+						)
+						{
+							best = candidate;
+							bestCost = candidateCost;
+						}
+					}
+
+					if (best != null)
+					{
+						row.Clear();
+						row.AddRange(best);
+						cost = bestCost;
+						improved = true;
+					}
+				}
+			}
+
+			// Leave the positions of this row as it now stands.
+			Cost(row);
+		}
+	}
+
+	/// <summary>
+	/// <paramref name="row"/> with <paramref name="move"/> taken out and put
+	/// back right beside <paramref name="stay"/>, on the side it came from.
+	/// </summary>
+	private static List<int> MoveBeside(List<int> row, int stay, int move)
+	{
+		bool fromRight = row.IndexOf(move) > row.IndexOf(stay);
+		List<int> moved = row.Where(node => node != move).ToList();
+		moved.Insert(moved.IndexOf(stay) + (fromRight ? 1 : 0), move);
+		return moved;
+	}
+
+	/// <summary>
+	/// How many of <paramref name="joins"/> have a real node, not just
+	/// placeholders, between their two ends.
+	/// </summary>
+	private static int CountApart(
+		List<int> order,
+		List<(int From, int To)> joins,
+		int[] positions,
+		int nodeCount
+	)
+	{
+		return joins.Count(join =>
+		{
+			int left = Mathf.Min(positions[join.From], positions[join.To]);
+			int right = Mathf.Max(positions[join.From], positions[join.To]);
+			return order.Skip(left + 1).Take(right - left - 1).Any(node => node < nodeCount);
+		});
+	}
+
+	/// <summary>
+	/// How many pairs of <paramref name="edges"/>, each leaving the same row
+	/// for a neighbouring one, cross each other on the way.
+	/// </summary>
+	private static int CountCrossings(List<(int From, int To)> edges, int[] positions, int[] layers)
+	{
+		int crossings = 0;
+		for (int i = 0; i < edges.Count; i++)
+		{
+			for (int j = i + 1; j < edges.Count; j++)
+			{
+				if (
+					layers[edges[i].To] == layers[edges[j].To]
+					&& (positions[edges[i].From] - positions[edges[j].From])
+						* (positions[edges[i].To] - positions[edges[j].To])
+						< 0
+				)
+				{
+					crossings++;
+				}
+			}
+		}
+
+		return crossings;
 	}
 
 	private static List<int>[] BuildNeighbours(int nodeCount, List<(int From, int To)> edges)

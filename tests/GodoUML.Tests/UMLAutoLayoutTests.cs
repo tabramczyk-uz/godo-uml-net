@@ -446,6 +446,79 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
+	public void PutsTwoAssociatedNodesOfOneRowSideBySide()
+	{
+		// The three subclasses would keep declaration order, with Mid between
+		// the two that are associated.
+		UMLDiagram diagram = Build(
+			"class Base",
+			"class Left",
+			"class Mid",
+			"class Right",
+			"Left --|> Base",
+			"Mid --|> Base",
+			"Right --|> Base",
+			"Left -- Right"
+		);
+
+		Assert.Equal(1, Mathf.Abs(CellOf(diagram, "Left").X - CellOf(diagram, "Right").X));
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void PutsNodesOfOneRowSideBySideWithTheirCousins()
+	{
+		// Dog and Eagle have different parents, so their row is ordered
+		// Dog, Cat, Eagle by their parents alone.
+		UMLDiagram diagram = Build(
+			"class Animal",
+			"class Mammal",
+			"class Bird",
+			"class Dog",
+			"class Cat",
+			"class Eagle",
+			"Mammal --|> Animal",
+			"Bird --|> Animal",
+			"Dog --|> Mammal",
+			"Cat --|> Mammal",
+			"Eagle --|> Bird",
+			"Dog --> Eagle"
+		);
+
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void LeavesOneLineOfATriangleInARowThroughTheMiddleNode()
+	{
+		// Three nodes in one row, each associated with both others: whichever
+		// stands in the middle, the line between the outer two runs through
+		// it. A known gap of keeping lines straight (task 3.4).
+		UMLDiagram diagram = Build(
+			"class Base",
+			"class A",
+			"class B",
+			"class C",
+			"A --|> Base",
+			"B --|> Base",
+			"C --|> Base",
+			"A -- B",
+			"B -- C",
+			"A -- C"
+		);
+
+		int crossing = LinesOf(diagram)
+			.Count(line =>
+				diagram.Nodes.Any(node =>
+					node.Name != line.From
+					&& node.Name != line.To
+					&& LineCrosses(diagram, line.From, line.To, node.Name)
+				)
+			);
+		Assert.Equal(1, crossing);
+	}
+
+	[Fact]
 	public void PutsAParentStraightAboveItsOnlyChild()
 	{
 		UMLDiagram diagram = Build("class Friend", "class Base", "class Derived", "Derived --|> Base", "Friend --> Base");
