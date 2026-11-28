@@ -39,6 +39,10 @@ _Avoid_: flat group
 A node with no relationship to any other node. Unconnected nodes are laid out in a grid below all the connected groups.
 _Avoid_: isolated node, orphan
 
+**Placeholder**:
+An invisible stand-in that the layered layout puts in each row a relationship line skips, so that a cell of that row stays free for the line to run through. It takes part in ordering the row and gets a column like a node, but nothing is drawn there.
+_Avoid_: dummy node, virtual node
+
 **Sequence diagram**:
 A diagram kind made of participants placed left to right and messages between them, ordered top to bottom by time.
 

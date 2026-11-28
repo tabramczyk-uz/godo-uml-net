@@ -19,3 +19,14 @@ Instead the diagram is split into connected groups (see `CONTEXT.md`), each laid
 - Unconnected nodes go in a grid below everything else.
 
 The groups are packed on shelves towards the 4:3 target. Every rule is a constant in the code, so the layout still depends only on the source.
+
+## Amendment (2026-11-28): straight lines kept clear by placement
+
+Lines between nodes are drawn straight, and in a hierarchical group they used to run through other nodes: associations between rows that aren't next to each other, lines along a row past the nodes between their ends, and lines skipping rows past their placeholders. Bend points computed by the layout, and a router that steers lines around whatever is in their way, were considered and deferred: both turn every line into a polyline, which changes how the canvas draws and picks lines, and the router would run on every drag. Instead the layout places the nodes so that straight lines stay clear:
+
+- Every line that skips rows gets a placeholder in each row it skips, associations and dependencies included. They still never decide which row a node is in.
+- Rows are no longer centred. Each node gets a whole grid column, placeholders first, at the column where their line crosses their row, so the line runs through the cell the placeholder keeps free.
+- Nodes of one row joined by a relationship are put next to each other where possible.
+- Where a line still runs through a node, the rows are reordered around it, keeping only moves that leave fewer such lines, within a fixed budget of work.
+
+Some diagrams have no arrangement that clears every straight line, such as three nodes of one row each joined to both others, or a wide fan of subclasses whose outer lines cut the corners of their neighbours. Lines to pinned nodes, lines that close a cycle in an association group, and lines lying on top of each other are not handled either.
