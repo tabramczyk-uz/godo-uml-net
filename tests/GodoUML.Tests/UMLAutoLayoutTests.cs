@@ -526,6 +526,83 @@ public class UMLAutoLayoutTests
 		Assert.Equal(CellOf(diagram, "Base").X, CellOf(diagram, "Derived").X);
 	}
 
+	/// <summary>
+	/// A two-level hierarchy with associations and dependencies within rows,
+	/// to the next row and across rows, and a whole-part line skipping a row.
+	/// Review is not joined to the classes beside it: pulled towards its parent
+	/// and along its row in different directions, a node can be left with a
+	/// line running sideways through its neighbour (a known gap, task 3.4).
+	/// </summary>
+	private static readonly string[] Shop =
+	[
+		"class Shop",
+		"abstract Product",
+		"class Customer",
+		"class Book",
+		"class Film",
+		"class Game",
+		"class Order",
+		"class Ebook",
+		"class Paperback",
+		"class Review",
+		"Product --|> Shop",
+		"Customer --|> Shop",
+		"Order --|> Shop",
+		"Book --|> Product",
+		"Film --|> Product",
+		"Game --|> Product",
+		"Ebook --|> Book",
+		"Paperback --|> Book",
+		"Review --|> Customer",
+		"Order --> Customer",
+		"Order ..> Ebook",
+		"Shop *-- Paperback",
+		"Book -- Game",
+		"Customer -- Product",
+	];
+
+	[Fact]
+	public void KeepsEveryLineOfAHierarchyWithAssociationsClear()
+	{
+		UMLDiagram diagram = Build(Shop);
+
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void PinningANodeOfAHierarchyWithAssociationsLeavesTheOthersInPlace()
+	{
+		UMLDiagram before = Open(string.Join("\n", Shop));
+		UMLDiagram after = Open(
+			string.Join("\n", Shop).Replace("class Customer", "class Customer\n\tposition: [900, 900]")
+		);
+
+		Assert.All(
+			before.Nodes.Where(node => node.Name != "Customer"),
+			node => Assert.Equal(node.Position, PositionOf(after, node.Name))
+		);
+	}
+
+	[Fact]
+	public void LaysOutAHierarchyWithAssociationsTheSameEveryTime()
+	{
+		Assert.Equal(
+			Build(Shop).Nodes.Select(node => node.Position),
+			Build(Shop).Nodes.Select(node => node.Position)
+		);
+	}
+
+	[Fact]
+	public void LaysOutADiagramWhoseLinesCannotAllBeClearedTheSameEveryTime()
+	{
+		// The outer lines of a wide fan run through the corners of their
+		// neighbours wherever the base stands, so reordering runs until its
+		// budget is spent, which must not depend on how fast that is.
+		string[] fan = [.. Classes(40, "Sub"), "class Base", .. Enumerable.Range(1, 40).Select(i => $"Sub{i} --|> Base")];
+
+		Assert.Equal(Build(fan).Nodes.Select(node => node.Position), Build(fan).Nodes.Select(node => node.Position));
+	}
+
 	[Fact]
 	public void BreaksACycleWhereverItIsDeclared()
 	{

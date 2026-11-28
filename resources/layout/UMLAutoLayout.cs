@@ -16,7 +16,8 @@ using Godot;
 /// is then ordered, by every relationship, to keep the lines between rows as
 /// untangled as the barycentre rule can manage. Finally every node gets a
 /// grid column (<see cref="UMLColumnAssignment"/>), chosen so that the
-/// straight lines run clear of the nodes they pass.
+/// straight lines run clear of the nodes they pass, and where one still runs
+/// through a node, <see cref="UMLLineClearance"/> reorders the rows around it.
 ///
 /// In an association group nothing belongs above anything else, so it is laid
 /// out radially around its most connected node instead
@@ -366,18 +367,30 @@ public static class UMLAutoLayout
 			.Select(pull => layers[pull.From] < layers[pull.To] ? pull : (pull.To, pull.From))
 			.ToList();
 
-		(edges, layers, List<(int Top, int Bottom)> lineEnds) = SplitLongEdges([.. edges, .. downwards], layers);
+		List<(int A, int B)> lines = [.. edges, .. downwards, .. sameRow];
+		(edges, layers, List<(int Top, int Bottom)> lineEnds) = SplitLongEdges(
+			[.. edges, .. downwards],
+			layers
+		);
 		List<List<int>> rows = GroupIntoRows(layers.Length, layers);
 
 		OrderRows(rows, [.. edges, .. sameRow], layers);
 		GatherSameRowNeighbours(rows, sameRow, edges, layers, nodes.Count);
-		int[] columns = new UMLColumnAssignment(
+		var assignment = new UMLColumnAssignment(
 			rows,
 			[.. edges, .. sameRow],
 			layers,
 			lineEnds,
 			nodes.Count
-		).Assign();
+		);
+		int[] columns = UMLLineClearance.Improve(
+			rows,
+			assignment.Assign,
+			layers,
+			lines,
+			lineEnds,
+			nodes.Count
+		);
 		return PlaceRows(nodes, columns, layers);
 	}
 
