@@ -402,6 +402,49 @@ public class UMLAutoLayoutTests
 		AssertLinesClear(diagram, LinesOf(diagram));
 	}
 
+	[Theory]
+	[InlineData("Leaf --> Base")]
+	[InlineData("Base ..> Leaf")]
+	[InlineData("Leaf -- Base")]
+	public void KeepsAnAssociationSkippingARowClear(string association)
+	{
+		UMLDiagram diagram = Build(
+			"class Base",
+			"class Left",
+			"class Mid",
+			"class Right",
+			"class Leaf",
+			"Left --|> Base",
+			"Mid --|> Base",
+			"Right --|> Base",
+			"Leaf --|> Mid",
+			association
+		);
+
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void KeepsAnAssociationFromTheTopRowToTheBottomClear()
+	{
+		// Friend has no parent, so it stands in the top row, two rows above
+		// the class it uses.
+		UMLDiagram diagram = Build(
+			"class Base",
+			"class Left",
+			"class Right",
+			"class Leaf",
+			"class Friend",
+			"Left --|> Base",
+			"Right --|> Base",
+			"Leaf --|> Left",
+			"Friend --> Leaf"
+		);
+
+		Assert.Equal(Row(0), diagram.FindNode("Friend").Position.Value.Y);
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
 	[Fact]
 	public void PutsAParentStraightAboveItsOnlyChild()
 	{

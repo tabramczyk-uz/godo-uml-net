@@ -354,13 +354,25 @@ public static class UMLAutoLayout
 		(List<(int From, int To)> hierarchy, List<(int From, int To)> pulls) = BuildEdges(relationships, indices);
 		List<(int From, int To)> edges = BreakCycles(nodes.Count, hierarchy);
 		int[] layers = AssignLayers(nodes.Count, edges);
-		(edges, layers, List<(int Top, int Bottom)> lineEnds) = SplitLongEdges(edges, layers);
+
+		// Associations and dependencies leave the rows alone, but once the rows
+		// are known, one between different rows runs down like any other line,
+		// and needs placeholders if it skips rows. One within a row stays a pull.
+		List<(int From, int To)> sameRow = pulls
+			.Where(pull => layers[pull.From] == layers[pull.To])
+			.ToList();
+		List<(int From, int To)> downwards = pulls
+			.Where(pull => layers[pull.From] != layers[pull.To])
+			.Select(pull => layers[pull.From] < layers[pull.To] ? pull : (pull.To, pull.From))
+			.ToList();
+
+		(edges, layers, List<(int Top, int Bottom)> lineEnds) = SplitLongEdges([.. edges, .. downwards], layers);
 		List<List<int>> rows = GroupIntoRows(layers.Length, layers);
 
-		OrderRows(rows, [.. edges, .. pulls], layers);
+		OrderRows(rows, [.. edges, .. sameRow], layers);
 		int[] columns = new UMLColumnAssignment(
 			rows,
-			[.. edges, .. pulls],
+			[.. edges, .. sameRow],
 			layers,
 			lineEnds,
 			nodes.Count
