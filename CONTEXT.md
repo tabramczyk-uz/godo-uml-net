@@ -43,6 +43,10 @@ _Avoid_: isolated node, orphan
 An invisible stand-in that the layered layout puts in each row a relationship line skips, so that a cell of that row stays free for the line to run through. It takes part in ordering the row and gets a column like a node, but nothing is drawn there.
 _Avoid_: dummy node, virtual node
 
+**Cycle compound**:
+The nodes of a hierarchical group that can all reach each other along hierarchical relationships (a cycle of them, which only unusual input forms), taken by the layered layout as one item of a row. Its nodes go round the border of a block of cells, and its row grows to the block's height.
+_Avoid_: cycle group, cluster
+
 **Sequence diagram**:
 A diagram kind made of participants placed left to right and messages between them, ordered top to bottom by time.
 
