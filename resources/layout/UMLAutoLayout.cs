@@ -58,6 +58,7 @@ public static class UMLAutoLayout
 	private const int SeparationPasses = 32;
 	private const float OverlapTolerance = 0.01f;
 	private const float RadialTolerance = 0.001f;
+	private const float Tolerance = 0.01f;
 
 	public static void Apply(UMLDiagram diagram)
 	{
@@ -132,19 +133,19 @@ public static class UMLAutoLayout
 			.ToList();
 
 		Dictionary<UMLNode, Vector2> positions = [];
-		int gridTop = 0;
+		float gridTop = 0.0f;
 		int gridColumns = ColumnsForArea(unconnected.Count);
 
 		if (blocks.Count > 0)
 		{
-			(Vector2I[] origins, Vector2I size) = PackOnShelves(blocks);
+			(Vector2[] origins, Vector2 size) = PackOnShelves(blocks);
 			for (int i = 0; i < blocks.Count; i++)
 			{
 				Place(blocks[i], origins[i], positions);
 			}
 
-			gridTop = size.Y + 1;
-			gridColumns = size.X;
+			gridTop = size.Y + RowSpacing;
+			gridColumns = Mathf.FloorToInt((size.X / ColumnSpacing) + Tolerance);
 		}
 
 		PlaceGrid(unconnected, gridTop, Mathf.Max(MinimumGridColumns, gridColumns), positions);
@@ -152,11 +153,13 @@ public static class UMLAutoLayout
 	}
 
 	/// <summary>
-	/// A part of the diagram laid out on its own, to be put somewhere on the
-	/// grid as a whole: each node's offset in pixels from the block's top-left
-	/// cell, and how many whole cells the block covers.
+	/// A part of the diagram laid out on its own, to be put somewhere as a
+	/// whole: each node's offset in pixels from the block's top-left corner,
+	/// and the block's size in pixels. The size takes in the gap after the
+	/// last column and below the last row, so blocks are as big as the cells
+	/// they cover.
 	/// </summary>
-	private sealed record Block(Dictionary<UMLNode, Vector2> Offsets, int Columns, int Rows);
+	private sealed record Block(Dictionary<UMLNode, Vector2> Offsets, Vector2 Size);
 
 	/// <summary>
 	/// Splits the nodes into connected groups, the nodes joined through
@@ -227,42 +230,46 @@ public static class UMLAutoLayout
 	}
 
 	/// <summary>
-	/// Shelf packing: the blocks go left to right in order, top-aligned, with
-	/// an empty cell between neighbours, and a block that would overrun the
-	/// width starts a new shelf one empty row below the tallest block of the
-	/// last. The width is the larger of the widest block and what
-	/// <see cref="TargetAspectRatio"/> asks for the blocks' total area, gaps
-	/// included. Returns each block's top-left cell and the cells covered by
-	/// the shelves that were filled.
+	/// Shelf packing, in pixels: the blocks go left to right in order,
+	/// top-aligned, with the width of an empty cell between neighbours, and a
+	/// block that would overrun the width starts a new shelf the height of an
+	/// empty row below the tallest block of the last. The width is the larger
+	/// of the widest block and what <see cref="TargetAspectRatio"/> asks for
+	/// the blocks' total area, gaps included, rounded up to whole cells.
+	/// Returns each block's top-left corner and the size of the shelves that
+	/// were filled.
 	/// </summary>
-	private static (Vector2I[] Origins, Vector2I Size) PackOnShelves(List<Block> blocks)
+	private static (Vector2[] Origins, Vector2 Size) PackOnShelves(List<Block> blocks)
 	{
-		int area = blocks.Sum(block => (block.Columns + 1) * (block.Rows + 1));
-		int width = Mathf.Max(blocks.Max(block => block.Columns), ColumnsForArea(area));
+		float area = blocks.Sum(block => (block.Size.X + ColumnSpacing) * (block.Size.Y + RowSpacing));
+		float width = Mathf.Max(
+			blocks.Max(block => block.Size.X),
+			ColumnsForArea(area / (ColumnSpacing * RowSpacing)) * ColumnSpacing
+		);
 
-		var origins = new Vector2I[blocks.Count];
-		int x = 0;
-		int shelfTop = 0;
-		int shelfHeight = 0;
-		int widest = 0;
+		var origins = new Vector2[blocks.Count];
+		float x = 0.0f;
+		float shelfTop = 0.0f;
+		float shelfHeight = 0.0f;
+		float widest = 0.0f;
 
 		for (int i = 0; i < blocks.Count; i++)
 		{
-			if (x > 0 && x + blocks[i].Columns > width)
+			if (x > 0.0f && x + blocks[i].Size.X > width + Tolerance)
 			{
-				shelfTop += shelfHeight + 1;
-				shelfHeight = 0;
-				x = 0;
+				shelfTop += shelfHeight + RowSpacing;
+				shelfHeight = 0.0f;
+				x = 0.0f;
 			}
 
-			origins[i] = new Vector2I(x, shelfTop);
-			x += blocks[i].Columns;
+			origins[i] = new Vector2(x, shelfTop);
+			x += blocks[i].Size.X;
 			widest = Mathf.Max(widest, x);
-			shelfHeight = Mathf.Max(shelfHeight, blocks[i].Rows);
-			x += 1;
+			shelfHeight = Mathf.Max(shelfHeight, blocks[i].Size.Y);
+			x += ColumnSpacing;
 		}
 
-		return (origins, new Vector2I(widest, shelfTop + shelfHeight));
+		return (origins, new Vector2(widest, shelfTop + shelfHeight));
 	}
 
 	/// <summary>
@@ -278,32 +285,31 @@ public static class UMLAutoLayout
 
 	/// <summary>
 	/// Lays <paramref name="nodes"/> out row by row in declaration order,
-	/// <paramref name="columns"/> to a row, starting at row <paramref name="top"/>.
+	/// <paramref name="columns"/> to a row, starting <paramref name="top"/>
+	/// pixels down.
 	/// </summary>
 	private static void PlaceGrid(
 		List<UMLNode> nodes,
-		int top,
+		float top,
 		int columns,
 		Dictionary<UMLNode, Vector2> positions
 	)
 	{
 		for (int i = 0; i < nodes.Count; i++)
 		{
-			positions[nodes[i]] = CellPosition(new Vector2I(i % columns, top + (i / columns)));
+			positions[nodes[i]] = new Vector2(
+				Margin + (i % columns * ColumnSpacing),
+				Margin + top + (i / columns * RowSpacing)
+			);
 		}
 	}
 
-	private static void Place(Block block, Vector2I origin, Dictionary<UMLNode, Vector2> positions)
+	private static void Place(Block block, Vector2 origin, Dictionary<UMLNode, Vector2> positions)
 	{
 		foreach ((UMLNode node, Vector2 offset) in block.Offsets)
 		{
-			positions[node] = CellPosition(origin) + offset;
+			positions[node] = new Vector2(Margin, Margin) + origin + offset;
 		}
-	}
-
-	private static Vector2 CellPosition(Vector2I cell)
-	{
-		return new Vector2(Margin + (cell.X * ColumnSpacing), Margin + (cell.Y * RowSpacing));
 	}
 
 	/// <summary>
@@ -345,7 +351,7 @@ public static class UMLAutoLayout
 		Vector2 span = bottomRight - topLeft;
 		int columns = Mathf.CeilToInt(span.X - RadialTolerance) + 1;
 		int rows = Mathf.CeilToInt(span.Y - RadialTolerance) + 1;
-		return new Block(offsets, columns, rows);
+		return new Block(offsets, new Vector2(columns * ColumnSpacing, rows * RowSpacing));
 	}
 
 	/// <summary>
@@ -1036,6 +1042,6 @@ public static class UMLAutoLayout
 			width = Mathf.Max(width, columns[slot] + items.WidthOf(slot));
 		}
 
-		return new Block(offsets, width, items.Height);
+		return new Block(offsets, new Vector2(width * ColumnSpacing, items.Height * RowSpacing));
 	}
 }
