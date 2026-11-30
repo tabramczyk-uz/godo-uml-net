@@ -13,8 +13,8 @@ using Godot;
 /// where their rules disagree (a node pulled towards its parent in the row
 /// above and towards the nodes it is joined to in its own row) a line can end
 /// up running through a node. This step measures the result itself: every
-/// node taken to be <see cref="UMLAutoLayout.EstimatedNodeSize"/>, a line is
-/// blocked when it touches a node other than its two ends. A move is kept
+/// node taken to be its estimated size, placed on columns and rows sized to
+/// their nodes (<see cref="UMLCellGrid"/>), a line is blocked when it touches a node other than its two ends. A move is kept
 /// only if it leaves fewer blocked lines, so the step always ends, and it
 /// looks only at the nodes of blocked lines, so it costs nothing on a
 /// diagram that is already clear.
@@ -36,6 +36,7 @@ public static class UMLLineClearance
 	/// <param name="lines">Every relationship as the two real nodes it joins.</param>
 	/// <param name="lineEnds">For each placeholder, the two nodes its line joins.</param>
 	/// <param name="items">The items in the rows, and where their nodes sit in them.</param>
+	/// <param name="sizes">The room every node needs (<see cref="UMLNodeSize.ForLayout"/>).</param>
 	/// <returns>The columns for the rows as they are left.</returns>
 	public static int[] Improve(
 		List<List<int>> rows,
@@ -43,11 +44,12 @@ public static class UMLLineClearance
 		int[] layers,
 		List<(int A, int B)> lines,
 		List<(int Top, int Bottom)> lineEnds,
-		UMLLayerItems items
+		UMLLayerItems items,
+		Vector2[] sizes
 	)
 	{
 		int[] columns = assignColumns();
-		List<((int A, int B) Line, int Node)> blocked = FindBlocked(columns, lines, items);
+		List<((int A, int B) Line, int Node)> blocked = FindBlocked(columns, lines, items, sizes);
 		long evaluationCost = layers.Length + ((long)lines.Count * items.NodeCount);
 		long work = evaluationCost;
 
@@ -71,7 +73,7 @@ public static class UMLLineClearance
 					Move(row, from, to);
 					int[] candidate = assignColumns();
 					work += evaluationCost;
-					int count = CountBlocked(candidate, lines, items, bestCount);
+					int count = CountBlocked(candidate, lines, items, sizes, bestCount);
 					if (count < bestCount)
 					{
 						best = (slot, to);
@@ -91,7 +93,7 @@ public static class UMLLineClearance
 			List<int> bestRow = rows[layers[bestNode]];
 			Move(bestRow, bestRow.IndexOf(bestNode), bestTo);
 			columns = bestColumns;
-			blocked = FindBlocked(columns, lines, items);
+			blocked = FindBlocked(columns, lines, items, sizes);
 		}
 
 		return columns;
@@ -140,11 +142,12 @@ public static class UMLLineClearance
 	private static List<((int A, int B) Line, int Node)> FindBlocked(
 		int[] columns,
 		List<(int A, int B)> lines,
-		UMLLayerItems items
+		UMLLayerItems items,
+		Vector2[] sizes
 	)
 	{
 		List<((int A, int B), int)> blocked = [];
-		ScanBlocked(columns, lines, items, (line, node) => blocked.Add((line, node)), int.MaxValue);
+		ScanBlocked(columns, lines, items, sizes, (line, node) => blocked.Add((line, node)), int.MaxValue);
 		return blocked;
 	}
 
@@ -157,27 +160,34 @@ public static class UMLLineClearance
 		int[] columns,
 		List<(int A, int B)> lines,
 		UMLLayerItems items,
+		Vector2[] sizes,
 		int limit
 	)
 	{
-		return ScanBlocked(columns, lines, items, (_, _) => { }, limit);
+		return ScanBlocked(columns, lines, items, sizes, (_, _) => { }, limit);
 	}
 
 	private static int ScanBlocked(
 		int[] columns,
 		List<(int A, int B)> lines,
 		UMLLayerItems items,
+		Vector2[] sizes,
 		Action<(int A, int B), int> found,
 		int limit
 	)
 	{
-		Vector2 size = UMLAutoLayout.EstimatedNodeSize;
-		var spacing = new Vector2(UMLAutoLayout.ColumnSpacing, UMLAutoLayout.RowSpacing);
 		int nodeCount = items.NodeCount;
+		var cells = new Vector2I[nodeCount];
+		for (int node = 0; node < nodeCount; node++)
+		{
+			cells[node] = items.CellOf(node, columns);
+		}
+
+		(Vector2[] positions, _) = UMLCellGrid.Place(cells, sizes, Vector2I.Zero);
 		var boxes = new Rect2[nodeCount];
 		for (int node = 0; node < nodeCount; node++)
 		{
-			boxes[node] = new Rect2((Vector2)items.CellOf(node, columns) * spacing, size);
+			boxes[node] = new Rect2(positions[node], sizes[node]);
 		}
 
 		int count = 0;

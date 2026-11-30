@@ -528,11 +528,11 @@ public class UMLAutoLayoutTests
 			"PlaceOrder ..> Order"
 		);
 
-		Assert.Equal(Row(1), diagram.FindNode("PlaceOrder").Position.Value.Y);
-		Assert.Equal(Row(2), diagram.FindNode("Shopper").Position.Value.Y);
-		Assert.Equal(Row(3), diagram.FindNode("TrackParcel").Position.Value.Y);
-		Assert.Equal(CellOf(diagram, "PlaceOrder").X, CellOf(diagram, "Shopper").X);
-		Assert.Equal(CellOf(diagram, "Shopper").X, CellOf(diagram, "TrackParcel").X);
+		Assert.Equal(1, RowIndexOf(diagram, "PlaceOrder"));
+		Assert.Equal(2, RowIndexOf(diagram, "Shopper"));
+		Assert.Equal(3, RowIndexOf(diagram, "TrackParcel"));
+		Assert.Equal(CenterOf(diagram, "PlaceOrder").X, CenterOf(diagram, "Shopper").X);
+		Assert.Equal(CenterOf(diagram, "Shopper").X, CenterOf(diagram, "TrackParcel").X);
 		AssertLinesClear(diagram, LinesOf(diagram));
 	}
 
@@ -645,9 +645,32 @@ public class UMLAutoLayoutTests
 			["Order", "Customer"],
 			diagram.Nodes.Where(node => node.Position.Value.Y == Row(0)).Select(node => node.Name).OrderDescending()
 		);
-		Assert.Equal(CellOf(diagram, "Book") - new Vector2(0, 1), CellOf(diagram, "Shippable"));
-		Assert.Equal(CellOf(diagram, "Product") + new Vector2(0, 1), CellOf(diagram, "Warehouse"));
+		Assert.Equal(RowIndexOf(diagram, "Book") - 1, RowIndexOf(diagram, "Shippable"));
+		Assert.Equal(CenterOf(diagram, "Book").X, CenterOf(diagram, "Shippable").X);
+		Assert.Equal(RowIndexOf(diagram, "Product") + 1, RowIndexOf(diagram, "Warehouse"));
+		Assert.Equal(CenterOf(diagram, "Product").X, CenterOf(diagram, "Warehouse").X);
 		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	/// <summary>
+	/// Which row of a layered layout <paramref name="name"/> stands in, 0 being
+	/// the top: rows take the height of their tallest node, so a row's index
+	/// can't be read off its pixels, but nodes are top-aligned in their row,
+	/// so it is the place of the node's top among those of all the nodes.
+	/// </summary>
+	private static int RowIndexOf(UMLDiagram diagram, string name) =>
+		diagram
+			.Nodes.Select(node => node.Position.Value.Y)
+			.Distinct()
+			.Order()
+			.ToList()
+			.IndexOf(diagram.FindNode(name).Position.Value.Y);
+
+	/// <summary>The centre of <paramref name="name"/>'s box as the layout sizes it.</summary>
+	private static Vector2 CenterOf(UMLDiagram diagram, string name)
+	{
+		UMLNode node = diagram.FindNode(name);
+		return node.Position.Value + (UMLNodeSize.ForLayout(node) / 2.0f);
 	}
 
 	[Fact]
@@ -758,18 +781,148 @@ public class UMLAutoLayoutTests
 
 	/// <summary>
 	/// Whether the straight line drawn between the centres of two nodes touches
-	/// a third, taking every node to be the estimated size. The part of the line
-	/// inside its own two nodes is never drawn, but it can't reach a third node
-	/// unless the nodes overlap, so the centres stand in for the outlines.
+	/// a third, taking every node to be the size the layout gives it. The part
+	/// of the line inside its own two nodes is never drawn, but it can't reach a
+	/// third node unless the nodes overlap, so the centres stand in for the
+	/// outlines.
 	/// </summary>
 	private static bool LineCrosses(UMLDiagram diagram, string from, string to, string through)
 	{
-		Vector2 half = UMLAutoLayout.EstimatedNodeSize / 2.0f;
-		Vector2 start = diagram.FindNode(from).Position.Value + half;
-		Vector2 end = diagram.FindNode(to).Position.Value + half;
-		Rect2 box = new(diagram.FindNode(through).Position.Value, UMLAutoLayout.EstimatedNodeSize);
+		return UMLGeometry.SegmentIntersectsRect(
+			CenterOf(diagram, from),
+			CenterOf(diagram, to),
+			BoxOf(diagram.FindNode(through))
+		);
+	}
 
-		return UMLGeometry.SegmentIntersectsRect(start, end, box);
+	/// <summary>The box the layout gives <paramref name="node"/>.</summary>
+	private static Rect2 BoxOf(UMLNode node) => new(node.Position.Value, UMLNodeSize.ForLayout(node));
+
+	/// <summary>
+	/// Checks that no two nodes' boxes overlap, and with
+	/// <paramref name="keepGaps"/>, that every two are at least
+	/// <see cref="UMLAutoLayout.ColumnGap"/> apart across or
+	/// <see cref="UMLAutoLayout.RowGap"/> apart down.
+	/// </summary>
+	private static void AssertApart(UMLDiagram diagram, bool keepGaps = true)
+	{
+		Vector2 gaps = keepGaps ? new Vector2(UMLAutoLayout.ColumnGap, UMLAutoLayout.RowGap) : Vector2.Zero;
+		for (int i = 0; i < diagram.Nodes.Count; i++)
+		{
+			for (int j = i + 1; j < diagram.Nodes.Count; j++)
+			{
+				Rect2 a = BoxOf(diagram.Nodes[i]);
+				Rect2 b = BoxOf(diagram.Nodes[j]);
+				float across = Mathf.Max(b.Position.X - a.End.X, a.Position.X - b.End.X);
+				float down = Mathf.Max(b.Position.Y - a.End.Y, a.Position.Y - b.End.Y);
+				Assert.True(
+					across >= gaps.X - 0.01f || down >= gaps.Y - 0.01f,
+					$"{diagram.Nodes[i].Name} and {diagram.Nodes[j].Name} are only {across} across and {down} down apart"
+				);
+			}
+		}
+	}
+
+	/// <summary>A class with one attribute long enough to make it about 500 px wide.</summary>
+	private static string[] WideClass(string name) =>
+		[$"class {name}", "\t+ aVeryLongAttributeNameThatMakesTheBoxWide: SomeEquallyLongTypeName"];
+
+	/// <summary>A class with ten attributes, about 300 px tall.</summary>
+	private static string[] TallClass(string name) =>
+		[$"class {name}", .. Enumerable.Range(1, 10).Select(i => $"\t+ attribute{i}: String")];
+
+	[Fact]
+	public void WidensTheColumnOfAWideNodeAndKeepsItsRowApart()
+	{
+		UMLDiagram diagram = Build(
+			[
+				"class Base",
+				"class Left",
+				.. WideClass("Wide"),
+				"class Right",
+				"Left --|> Base",
+				"Wide --|> Base",
+				"Right --|> Base",
+			]
+		);
+
+		Assert.True(UMLNodeSize.ForLayout(diagram.FindNode("Wide")).X > 400.0f);
+		Assert.Equal(diagram.FindNode("Left").Position.Value.Y, diagram.FindNode("Wide").Position.Value.Y);
+		Assert.Equal(diagram.FindNode("Right").Position.Value.Y, diagram.FindNode("Wide").Position.Value.Y);
+		AssertApart(diagram);
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void MakesTheRowOfATallNodeTallerAndStartsTheNextBelowIt()
+	{
+		UMLDiagram diagram = Build(
+			[
+				"class Base",
+				.. TallClass("Tall"),
+				"class Short",
+				"class Below",
+				"Tall --|> Base",
+				"Short --|> Base",
+				"Below --|> Short",
+			]
+		);
+
+		UMLNode tall = diagram.FindNode("Tall");
+		Assert.Equal(tall.Position.Value.Y, diagram.FindNode("Short").Position.Value.Y);
+		Assert.True(
+			diagram.FindNode("Below").Position.Value.Y
+				>= tall.Position.Value.Y + UMLNodeSize.ForLayout(tall).Y + UMLAutoLayout.RowGap
+		);
+		AssertApart(diagram);
+	}
+
+	[Fact]
+	public void KeepsTheLineToAMuchWiderOnlyChildVertical()
+	{
+		UMLDiagram diagram = Build(["class Parent", .. WideClass("Child"), "Child --|> Parent"]);
+
+		Assert.Equal(CenterOf(diagram, "Parent").X, CenterOf(diagram, "Child").X);
+	}
+
+	[Fact]
+	public void KeepsALineSkippingARowClearOfAWideNodeInIt()
+	{
+		UMLDiagram diagram = Build(
+			[
+				"class Top",
+				.. WideClass("Mid"),
+				"class Bottom",
+				"class Side",
+				"Mid --|> Top",
+				"Bottom --|> Mid",
+				"Side --|> Top",
+				"Top *-- Bottom",
+			]
+		);
+
+		AssertLinesClear(diagram, LinesOf(diagram));
+		AssertApart(diagram);
+	}
+
+	[Fact]
+	public void FitsAWideNodeIntoACycleRing()
+	{
+		UMLDiagram diagram = Build(
+			[
+				"class A",
+				.. WideClass("B"),
+				"class C",
+				.. TallClass("D"),
+				"A *-- B",
+				"B *-- C",
+				"C *-- D",
+				"D *-- A",
+			]
+		);
+
+		AssertApart(diagram);
+		AssertLinesClear(diagram, LinesOf(diagram));
 	}
 
 	[Fact]

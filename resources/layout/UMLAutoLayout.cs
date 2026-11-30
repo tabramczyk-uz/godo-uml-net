@@ -28,8 +28,19 @@ using Godot;
 /// </summary>
 public static class UMLAutoLayout
 {
+	/// <summary>
+	/// The size of one cell of the layout's grid: a node of
+	/// <see cref="UMLNodeSize.LayoutMinimum"/> with <see cref="ColumnGap"/> to
+	/// its right and <see cref="RowGap"/> below. A column or row holding a
+	/// bigger node grows to fit it (<see cref="UMLCellGrid"/>).
+	/// </summary>
 	public const float ColumnSpacing = 240.0f;
 	public const float RowSpacing = 170.0f;
+
+	/// <summary>The least room left between two columns, and between two rows, of nodes.</summary>
+	public const float ColumnGap = 80.0f;
+	public const float RowGap = 70.0f;
+
 	public const float Margin = 40.0f;
 
 	/// <summary>
@@ -413,8 +424,9 @@ public static class UMLAutoLayout
 		OrderRows(rows, [.. slotEdges, .. sameRow], slotLayers);
 		GatherSameRowNeighbours(rows, sameRow, slotEdges, slotLayers, items.ItemCount);
 		var assignment = new UMLColumnAssignment(rows, edges, slotLayers, lineEnds, items);
-		int[] columns = UMLLineClearance.Improve(rows, assignment.Assign, slotLayers, lines, lineEnds, items);
-		return PlaceRows(nodes, columns, items);
+		Vector2[] sizes = nodes.Select(UMLNodeSize.ForLayout).ToArray();
+		int[] columns = UMLLineClearance.Improve(rows, assignment.Assign, slotLayers, lines, lineEnds, items, sizes);
+		return PlaceRows(nodes, sizes, columns, items);
 	}
 
 	/// <summary>
@@ -1023,25 +1035,27 @@ public static class UMLAutoLayout
 
 	/// <summary>
 	/// Turns the columns from <see cref="UMLColumnAssignment"/> into a block,
-	/// each node on its cell within its item. Placeholders count towards the
+	/// each node on its cell within its item, the columns and rows sized to
+	/// their nodes (<see cref="UMLCellGrid"/>). Placeholders count towards the
 	/// block's width, since the cells they keep free belong to it, but are not
 	/// placed.
 	/// </summary>
-	private static Block PlaceRows(List<UMLNode> nodes, int[] columns, UMLLayerItems items)
+	private static Block PlaceRows(List<UMLNode> nodes, Vector2[] sizes, int[] columns, UMLLayerItems items)
 	{
-		var offsets = new Dictionary<UMLNode, Vector2>(nodes.Count);
-		var spacing = new Vector2(ColumnSpacing, RowSpacing);
-		for (int node = 0; node < nodes.Count; node++)
-		{
-			offsets[nodes[node]] = (Vector2)items.CellOf(node, columns) * spacing;
-		}
-
 		int width = 0;
 		for (int slot = 0; slot < columns.Length; slot++)
 		{
 			width = Mathf.Max(width, columns[slot] + items.WidthOf(slot));
 		}
 
-		return new Block(offsets, new Vector2(width * ColumnSpacing, items.Height * RowSpacing));
+		Vector2I[] cells = Enumerable.Range(0, nodes.Count).Select(node => items.CellOf(node, columns)).ToArray();
+		(Vector2[] positions, Vector2 size) = UMLCellGrid.Place(cells, sizes, new Vector2I(width, items.Height));
+		var offsets = new Dictionary<UMLNode, Vector2>(nodes.Count);
+		for (int node = 0; node < nodes.Count; node++)
+		{
+			offsets[nodes[node]] = positions[node];
+		}
+
+		return new Block(offsets, size);
 	}
 }
