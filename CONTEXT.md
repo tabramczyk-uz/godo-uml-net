@@ -31,6 +31,10 @@ _Avoid_: cluster, component, island
 **Hierarchical group**:
 A connected group that contains at least one hierarchical relationship. It is laid out in rows, parents above children.
 
+**Satellite node**:
+A node of a hierarchical group that has no hierarchical relationship of its own, only associations and dependencies. Nothing says which row it belongs in, so it hangs one row below the node it is joined to.
+_Avoid_: hanger, leaf, orphan
+
 **Association group**:
 A connected group joined only by associations and dependencies. It is laid out radially around its most connected node.
 _Avoid_: flat group
