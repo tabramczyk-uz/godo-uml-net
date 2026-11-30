@@ -122,22 +122,22 @@ public class UMLAutoLayoutTests
 	private static float Column(int column) => UMLAutoLayout.Margin + (column * UMLAutoLayout.ColumnSpacing);
 
 	[Fact]
-	public void StacksACycleOneNodePerRow()
+	public void PutsAThreeNodeCycleRoundATwoByTwoBlock()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "A *-- B", "B *-- C", "C *-- A");
 
-		Assert.Equal(Row(0), diagram.FindNode("A").Position.Value.Y);
-		Assert.Equal(Row(1), diagram.FindNode("B").Position.Value.Y);
-		Assert.Equal(Row(2), diagram.FindNode("C").Position.Value.Y);
+		Assert.Equal(new Vector2(Column(0), Row(0)), diagram.FindNode("A").Position);
+		Assert.Equal(new Vector2(Column(1), Row(0)), diagram.FindNode("B").Position);
+		Assert.Equal(new Vector2(Column(1), Row(1)), diagram.FindNode("C").Position);
 	}
 
 	[Fact]
-	public void StacksTwoNodesPointingAtEachOther()
+	public void PutsTwoNodesPointingAtEachOtherSideBySide()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "A *-- B", "B *-- A");
 
-		Assert.Equal(Row(0), diagram.FindNode("A").Position.Value.Y);
-		Assert.Equal(Row(1), diagram.FindNode("B").Position.Value.Y);
+		Assert.Equal(new Vector2(Column(0), Row(0)), diagram.FindNode("A").Position);
+		Assert.Equal(new Vector2(Column(1), Row(0)), diagram.FindNode("B").Position);
 	}
 
 	[Fact]
@@ -157,9 +157,202 @@ public class UMLAutoLayoutTests
 
 		Assert.Equal(Row(0), diagram.FindNode("Top").Position.Value.Y);
 		Assert.Equal(Row(1), diagram.FindNode("A").Position.Value.Y);
-		Assert.Equal(Row(2), diagram.FindNode("B").Position.Value.Y);
-		Assert.Equal(Row(3), diagram.FindNode("Bottom").Position.Value.Y);
-		Assert.Equal(Row(5), diagram.FindNode("Loose").Position.Value.Y);
+		Assert.Equal(Row(1), diagram.FindNode("B").Position.Value.Y);
+		Assert.Equal(Row(2), diagram.FindNode("Bottom").Position.Value.Y);
+		Assert.Equal(Row(4), diagram.FindNode("Loose").Position.Value.Y);
+	}
+
+	/// <summary>A cycle of compositions: <c>C1 *-- C2</c>, …, <c>Cn *-- C1</c>.</summary>
+	private static string[] Cycle(int count) =>
+		[
+			.. Classes(count),
+			.. Enumerable.Range(1, count).Select(i => $"C{i} *-- C{(i % count) + 1}"),
+		];
+
+	// [Theory] runs the test once per [InlineData] row, passing the row's values
+	// as the arguments.
+	[Theory]
+	[InlineData(2, 2, 1)]
+	[InlineData(3, 2, 2)]
+	[InlineData(4, 2, 2)]
+	[InlineData(5, 3, 2)]
+	[InlineData(6, 3, 2)]
+	[InlineData(7, 3, 3)]
+	[InlineData(8, 3, 3)]
+	public void PutsTheNodesOfACycleRoundTheBorderOfABlock(int count, int width, int height)
+	{
+		UMLDiagram diagram = Build(Cycle(count));
+
+		List<Vector2> cells = diagram.Nodes.Select(node => CellOf(diagram, node.Name)).ToList();
+		Assert.Equal(count, cells.Distinct().Count());
+		Assert.All(cells, cell => Assert.Equal(cell.Round(), cell));
+		Assert.Equal(width - 1, cells.Max(cell => cell.X));
+		Assert.Equal(height - 1, cells.Max(cell => cell.Y));
+		Assert.All(cells, cell => Assert.True(cell.X == 0 || cell.Y == 0 || cell.X == width - 1 || cell.Y == height - 1));
+	}
+
+	[Theory]
+	[InlineData(2)]
+	[InlineData(3)]
+	[InlineData(4)]
+	[InlineData(5)]
+	[InlineData(6)]
+	[InlineData(7)]
+	[InlineData(8)]
+	public void KeepsEveryLineOfACycleClear(int count)
+	{
+		UMLDiagram diagram = Build(Cycle(count));
+
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void IgnoresAssociationsAndSelfRelationshipsWhenLookingForCycles()
+	{
+		UMLDiagram diagram = Build("class A", "class B", "A *-- B", "B --> A", "A *-- A");
+
+		Assert.Equal(new Vector2(Column(0), Row(0)), diagram.FindNode("A").Position);
+		Assert.Equal(new Vector2(Column(0), Row(1)), diagram.FindNode("B").Position);
+	}
+
+	[Fact]
+	public void TurnsACycleSoItsLinesUpAndDownLeaveFromItsTopAndBottom()
+	{
+		// A, declared first, would be top-left; but its child K is below.
+		UMLDiagram diagram = Build(
+			"class A",
+			"class B",
+			"class C",
+			"class P",
+			"class K",
+			"A *-- B",
+			"B *-- C",
+			"C *-- A",
+			"P *-- B",
+			"A *-- K"
+		);
+
+		Assert.Equal(Row(0), diagram.FindNode("P").Position.Value.Y);
+		Assert.Equal(Row(1), diagram.FindNode("B").Position.Value.Y);
+		Assert.Equal(Row(2), diagram.FindNode("A").Position.Value.Y);
+		Assert.Equal(Row(3), diagram.FindNode("K").Position.Value.Y);
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void TurnsACycleForAnAssociationToAnotherRowToo()
+	{
+		UMLDiagram diagram = Build(
+			"class A",
+			"class B",
+			"class C",
+			"class Top",
+			"class Mid",
+			"class Under",
+			"A *-- B",
+			"B *-- C",
+			"C *-- A",
+			"Top *-- Mid",
+			"Mid *-- Under",
+			"Top *-- B",
+			"A -- Under"
+		);
+
+		Assert.Equal(Row(1), diagram.FindNode("B").Position.Value.Y);
+		Assert.Equal(Row(2), diagram.FindNode("A").Position.Value.Y);
+	}
+
+	[Fact]
+	public void MakesTheRowOfACycleAsTallAsTheCycle()
+	{
+		UMLDiagram diagram = Build(
+			"class Top",
+			"class A",
+			"class B",
+			"class C",
+			"class Side",
+			"class Below",
+			"A *-- B",
+			"B *-- C",
+			"C *-- A",
+			"Top *-- A",
+			"Top *-- Side",
+			"C *-- Below"
+		);
+
+		Assert.Equal(Row(1), diagram.FindNode("A").Position.Value.Y);
+		Assert.Equal(Row(2), diagram.FindNode("C").Position.Value.Y);
+		Assert.Equal(Row(1), diagram.FindNode("Side").Position.Value.Y);
+		Assert.Equal(Row(3), diagram.FindNode("Below").Position.Value.Y);
+		Assert.Equal(6, diagram.Nodes.Select(node => node.Position.Value).Distinct().Count());
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void KeepsALineSkippingTheRowOfACycleClearOfIt()
+	{
+		UMLDiagram diagram = Build(
+			"class Top",
+			"class A",
+			"class B",
+			"class C",
+			"class Bottom",
+			"A *-- B",
+			"B *-- C",
+			"C *-- A",
+			"Top *-- A",
+			"C *-- Bottom",
+			"Top *-- Bottom"
+		);
+
+		AssertLinesClear(diagram, [("Top", "Bottom")]);
+	}
+
+	[Fact]
+	public void PutsTheChildOfANodeInACycleUnderThatNode()
+	{
+		UMLDiagram diagram = Build("class A", "class B", "class C", "class K", "A *-- B", "B *-- C", "C *-- A", "C *-- K");
+
+		Assert.Equal(new Vector2(Column(1), Row(1)), diagram.FindNode("C").Position);
+		Assert.Equal(new Vector2(Column(1), Row(2)), diagram.FindNode("K").Position);
+	}
+
+	private static readonly string[] CycleWithChild =
+	[
+		"class A",
+		"class B",
+		"class C",
+		"class K",
+		"class P",
+		"A *-- B",
+		"B *-- C",
+		"C *-- A",
+		"C *-- K",
+		"P *-- A",
+	];
+
+	[Fact]
+	public void LaysOutACycleTheSameEveryTime()
+	{
+		Assert.Equal(
+			Build(CycleWithChild).Nodes.Select(node => node.Position),
+			Build(CycleWithChild).Nodes.Select(node => node.Position)
+		);
+	}
+
+	[Fact]
+	public void PinningANodeOfACycleLeavesTheOthersInPlace()
+	{
+		string code = string.Join("\n", CycleWithChild);
+		string pinned = code.Replace("class B", "class B\n\tposition: [900, 900]");
+
+		UMLDiagram before = Open(code);
+		UMLDiagram after = Open(pinned);
+
+		foreach (string name in new[] { "A", "C", "K", "P" })
+		{
+			Assert.Equal(PositionOf(before, name), PositionOf(after, name));
+		}
 	}
 
 	private static string[] Classes(int count, string prefix = "C") =>
@@ -604,14 +797,14 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void BreaksACycleWhereverItIsDeclared()
+	public void LaysOutACycleTheSameWhereverItIsDeclared()
 	{
 		UMLDiagram diagram = Build("class C", "class A", "class B", "A *-- B", "B *-- C", "C *-- A");
 
-		List<float> rows = diagram.Nodes.Select(node => node.Position.Value.Y).Distinct().ToList();
-		Assert.Equal(3, rows.Count);
-		Assert.Equal(Row(0), rows.Min());
-		Assert.Equal(Row(2), rows.Max());
+		// The same block as with A declared first, now starting from C.
+		Assert.Equal(new Vector2(Column(0), Row(0)), diagram.FindNode("C").Position);
+		Assert.Equal(new Vector2(Column(1), Row(0)), diagram.FindNode("A").Position);
+		Assert.Equal(new Vector2(Column(1), Row(1)), diagram.FindNode("B").Position);
 	}
 
 	[Fact]

@@ -12,6 +12,7 @@ using Godot;
 ///
 /// A hierarchical group gets a layered layout in the Sugiyama spirit:
 /// hierarchical relationships are read as "this one belongs above that one",
+/// a cycle of them is laid out as one block (<see cref="UMLCycleCompounds"/>),
 /// nodes are pushed as far down as those relationships require, and each row
 /// is then ordered, by every relationship, to keep the lines between rows as
 /// untangled as the barycentre rule can manage. Finally every node gets a
@@ -355,10 +356,14 @@ public static class UMLAutoLayout
 	{
 		Dictionary<UMLNode, int> indices = IndexNodes(nodes);
 		(List<(int From, int To)> hierarchy, List<(int From, int To)> pulls) = BuildEdges(relationships, indices);
-		UMLLayerItems items = UMLLayerItems.Single(nodes.Count);
-		List<(int From, int To)> itemEdges = BreakCycles(items.ItemCount, BetweenItems(hierarchy, items));
-		int[] layers = AssignLayers(items.ItemCount, itemEdges);
+
+		// Each cycle of hierarchical relationships becomes one item, so the
+		// edges between items have none, and the layering can't loop.
+		List<List<int>> cycles = UMLCycleCompounds.Find(nodes.Count, hierarchy);
+		UMLLayerItems items = UMLCycleCompounds.Collapse(nodes.Count, cycles);
+		int[] layers = AssignLayers(items.ItemCount, BetweenItems(hierarchy, items));
 		items.SetLayers(layers);
+		UMLCycleCompounds.Arrange(items, cycles, [.. hierarchy, .. pulls]);
 
 		// Once the rows are known, every relationship between items of
 		// different rows runs down like a hierarchical one, and needs
@@ -595,74 +600,6 @@ public static class UMLAutoLayout
 		return relationship.Direction.DecoratesTo()
 			? (relationship.To, relationship.From)
 			: (relationship.From, relationship.To);
-	}
-
-	/// <summary>
-	/// Turns around every edge that closes a cycle, so the layering sees a graph
-	/// without any. Layering a cycle as it stands pushes its nodes down without
-	/// end, which left them far below the rest under a stack of empty rows.
-	///
-	/// A depth-first search from each node in declaration order marks the nodes
-	/// on its current path; an edge back to one of them is what closes a cycle.
-	/// Turning it around keeps it in the graph, so the row ordering still pulls
-	/// its two nodes together. In a cycle, the node declared first ends up on
-	/// top, and walking the search in declaration order keeps the result
-	/// independent of anything but the source.
-	/// </summary>
-	private static List<(int From, int To)> BreakCycles(int nodeCount, List<(int From, int To)> edges)
-	{
-		List<int>[] outgoing = new List<int>[nodeCount];
-		for (int i = 0; i < nodeCount; i++)
-		{
-			outgoing[i] = [];
-		}
-
-		for (int i = 0; i < edges.Count; i++)
-		{
-			outgoing[edges[i].From].Add(i);
-		}
-
-		var state = new VisitState[nodeCount];
-		var acyclic = new List<(int From, int To)>(edges);
-
-		// A local function: it is visible only inside BreakCycles and reads and
-		// writes its variables (state, outgoing, acyclic) directly, so the
-		// recursion doesn't have to pass them along.
-		void Visit(int node)
-		{
-			state[node] = VisitState.OnPath;
-			foreach (int edge in outgoing[node])
-			{
-				int next = edges[edge].To;
-				if (state[next] == VisitState.OnPath)
-				{
-					acyclic[edge] = (next, node);
-				}
-				else if (state[next] == VisitState.Unvisited)
-				{
-					Visit(next);
-				}
-			}
-
-			state[node] = VisitState.Done;
-		}
-
-		for (int node = 0; node < nodeCount; node++)
-		{
-			if (state[node] == VisitState.Unvisited)
-			{
-				Visit(node);
-			}
-		}
-
-		return acyclic;
-	}
-
-	private enum VisitState
-	{
-		Unvisited,
-		OnPath,
-		Done,
 	}
 
 	/// <summary>

@@ -4,7 +4,8 @@ using Godot;
 /// <summary>
 /// What the layered layout puts in its rows: items, each a block of whole
 /// cells holding one or more nodes, each on a cell of its own inside the
-/// block. Most items are a single node of one cell.
+/// block. Most items are a single node of one cell; a cycle compound
+/// (<see cref="UMLCycleCompounds"/>) holds all the nodes of a cycle.
 ///
 /// The rows are ordered and given columns item by item, and this maps the
 /// result back to the nodes: a node's cell is its item's column and row top
@@ -26,15 +27,6 @@ public sealed class UMLLayerItems
 		this.itemOf = itemOf;
 		this.sizes = sizes;
 		offsets = new Vector2I[itemOf.Length];
-	}
-
-	/// <summary>Every node an item of its own, one cell in size.</summary>
-	public static UMLLayerItems Single(int nodeCount)
-	{
-		return new UMLLayerItems(
-			Enumerable.Range(0, nodeCount).ToArray(),
-			Enumerable.Repeat(Vector2I.One, nodeCount).ToArray()
-		);
 	}
 
 	public int ItemCount => sizes.Length;
