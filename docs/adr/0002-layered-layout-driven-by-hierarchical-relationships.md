@@ -30,3 +30,12 @@ Lines between nodes are drawn straight, and in a hierarchical group they used to
 - Where a line still runs through a node, the rows are reordered around it, keeping only moves that leave fewer such lines, within a fixed budget of work.
 
 Some diagrams have no arrangement that clears every straight line, such as three nodes of one row each joined to both others, or a wide fan of subclasses whose outer lines cut the corners of their neighbours. Lines to pinned nodes, lines that close a cycle in an association group, and lines lying on top of each other are not handled either.
+
+## Amendment (2026-11-30): cycles become compounds
+
+Reversing DFS back edges stacked a cycle one node per row, with the line that closed it running back up past the nodes between. A cycle has no "above" for any of its nodes, so instead each strongly connected component of hierarchical relationships is collapsed into one item of the layering, a cycle compound (see `CONTEXT.md`), and cycle removal is gone:
+
+- The compound's nodes go round the border of the smallest block of whole cells that holds them, in the order of the cycle, so every relationship of a plain cycle joins two neighbouring cells. Keeping whole cells lets the column assignment and line clearance work as before; an item is now just wider and taller than one cell.
+- The ring is turned so that nodes with lines to rows above sit on its top and nodes with lines to rows below on its bottom. The compound's row grows to the compound's height; the other nodes in it are top-aligned.
+
+Cycles only come from unusual input, so some gaps are accepted. Lines between nodes of a compound that aren't next to each other on the ring cut across it and may run through a node. A node with lines both up and down has one of them run past the compound. In rings of 3×3 cells or more, the outside lines of the nodes on the left and right sides run past the corner nodes. Nodes beside a tall compound leave empty space under them. A very large cycle makes a large ring.
