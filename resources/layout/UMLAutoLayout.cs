@@ -361,7 +361,9 @@ public static class UMLAutoLayout
 		// edges between items have none, and the layering can't loop.
 		List<List<int>> cycles = UMLCycleCompounds.Find(nodes.Count, hierarchy);
 		UMLLayerItems items = UMLCycleCompounds.Collapse(nodes.Count, cycles);
-		int[] layers = AssignLayers(items.ItemCount, BetweenItems(hierarchy, items));
+		List<(int From, int To)> itemHierarchy = BetweenItems(hierarchy, items);
+		int[] layers = AssignLayers(items.ItemCount, itemHierarchy);
+		MoveRootsDown(layers, itemHierarchy);
 		items.SetLayers(layers);
 		UMLCycleCompounds.Arrange(items, cycles, [.. hierarchy, .. pulls]);
 
@@ -629,6 +631,33 @@ public static class UMLAutoLayout
 		}
 
 		return layers;
+	}
+
+	/// <summary>
+	/// Longest-path layering counts rows down from the top, so every item
+	/// without a parent starts in row 0, however far down its children are,
+	/// and its lines to them skip every row between. This moves each item
+	/// with no parent but some children down to one row above the highest of
+	/// its children. One pass is enough: such an item is nobody's child, so
+	/// moving it moves no other item's children.
+	/// </summary>
+	private static void MoveRootsDown(int[] layers, List<(int From, int To)> edges)
+	{
+		bool[] hasParent = new bool[layers.Length];
+		int[] highestChild = Enumerable.Repeat(int.MaxValue, layers.Length).ToArray();
+		foreach ((int from, int to) in edges)
+		{
+			hasParent[to] = true;
+			highestChild[from] = Mathf.Min(highestChild[from], layers[to]);
+		}
+
+		for (int item = 0; item < layers.Length; item++)
+		{
+			if (!hasParent[item] && highestChild[item] != int.MaxValue)
+			{
+				layers[item] = highestChild[item] - 1;
+			}
+		}
 	}
 
 	/// <summary>

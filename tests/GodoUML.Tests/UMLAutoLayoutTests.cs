@@ -485,6 +485,72 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
+	public void MovesAClassWithoutAParentDownToJustAboveItsOnlyChild()
+	{
+		// Shippable has no parent, so longest-path layering alone leaves it in
+		// the top row, two rows above Leaf.
+		UMLDiagram diagram = Build(
+			"class Top",
+			"class Mid",
+			"class Leaf",
+			"interface Shippable",
+			"Mid --|> Top",
+			"Leaf --|> Mid",
+			"Leaf ..|> Shippable"
+		);
+
+		Assert.Equal(Row(1), diagram.FindNode("Shippable").Position.Value.Y);
+		Assert.Equal(Row(2), diagram.FindNode("Leaf").Position.Value.Y);
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void MovesAClassWithoutAParentDownToJustAboveItsHighestChild()
+	{
+		UMLDiagram diagram = Build(
+			"class Top",
+			"class Mid",
+			"class Low",
+			"class Leaf",
+			"class Whole",
+			"Mid --|> Top",
+			"Low --|> Mid",
+			"Leaf --|> Low",
+			"Whole *-- Low",
+			"Whole *-- Leaf"
+		);
+
+		Assert.Equal(Row(1), diagram.FindNode("Whole").Position.Value.Y);
+		Assert.Equal(Row(2), diagram.FindNode("Low").Position.Value.Y);
+	}
+
+	[Fact]
+	public void LeavesAClassWithAParentInTheRowBelowIt()
+	{
+		// X's children C1 and C2 are two rows down, as D's children, but X has
+		// a parent, so it stays right under A. Network simplex layering would
+		// move it down next to D; that was deferred (docs/ideas.md).
+		UMLDiagram diagram = Build(
+			"class A",
+			"class X",
+			"class B",
+			"class D",
+			"class C1",
+			"class C2",
+			"X --|> A",
+			"C1 --|> X",
+			"C2 --|> X",
+			"B --|> A",
+			"D --|> B",
+			"C1 --|> D",
+			"C2 --|> D"
+		);
+
+		Assert.Equal(Row(1), diagram.FindNode("X").Position.Value.Y);
+		Assert.Equal(Row(3), diagram.FindNode("C1").Position.Value.Y);
+	}
+
+	[Fact]
 	public void CountsANodeRelatedOnlyToItselfAsUnconnected()
 	{
 		UMLDiagram diagram = Build("class Base", "class Derived", "class Self", "Derived --|> Base", "Self --> Self");
