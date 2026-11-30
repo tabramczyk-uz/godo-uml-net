@@ -102,8 +102,36 @@ public class UMLClipboardTests
 		);
 
 		UMLDiagram pasted = Parse(code);
-		Rect2 a = new(pasted.FindNode("A").Position.Value, UMLAutoLayout.EstimatedNodeSize);
-		Rect2 b = new(pasted.FindNode("B").Position.Value, UMLAutoLayout.EstimatedNodeSize);
+		Rect2 a = new(pasted.FindNode("A").Position.Value, UMLNodeSize.ForLayout(pasted.FindNode("A")));
+		Rect2 b = new(pasted.FindNode("B").Position.Value, UMLNodeSize.ForLayout(pasted.FindNode("B")));
+		Assert.False(a.Intersects(b));
+	}
+
+	/// <summary>
+	/// A class about 500 px wide and 300 px tall, far bigger than the
+	/// 160×100 the layout used to take every node to be.
+	/// </summary>
+	private const string Members =
+		"\t+ aVeryLongAttributeNameThatMakesTheBoxWide: SomeEquallyLongTypeName\n"
+		+ "\t+ b: String\n\t+ c: String\n\t+ d: String\n\t+ e: String\n\t+ f: String\n"
+		+ "\t+ g: String\n\t+ h: String\n\t+ i: String\n\t+ j: String";
+
+	[Fact]
+	public void KeepsBigPastedNodesApartByTheirEstimatedSize()
+	{
+		Assert.True(
+			UMLClipboard.TryPaste(
+				$"class A\n{Members}\nclass B\n\tposition: [60, 60]\n{Members}",
+				new UMLDiagram(),
+				Vector2.Zero,
+				out string code,
+				out _
+			)
+		);
+
+		UMLDiagram pasted = Parse(code);
+		Rect2 a = new(pasted.FindNode("A").Position.Value, UMLNodeSize.Estimate(pasted.FindNode("A")));
+		Rect2 b = new(pasted.FindNode("B").Position.Value, UMLNodeSize.Estimate(pasted.FindNode("B")));
 		Assert.False(a.Intersects(b));
 	}
 

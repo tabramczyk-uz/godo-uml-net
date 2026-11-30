@@ -355,9 +355,31 @@ public class PlantUMLImporterTests
 			"@startuml\n'@position B [60, 60]\nclass A\nclass B\n@enduml"
 		);
 
-		Rect2 a = new(result.Diagram.FindNode("A").Position.Value, UMLAutoLayout.EstimatedNodeSize);
-		Rect2 b = new(result.Diagram.FindNode("B").Position.Value, UMLAutoLayout.EstimatedNodeSize);
+		Rect2 a = new(result.Diagram.FindNode("A").Position.Value, UMLNodeSize.ForLayout(result.Diagram.FindNode("A")));
+		Rect2 b = new(result.Diagram.FindNode("B").Position.Value, UMLNodeSize.ForLayout(result.Diagram.FindNode("B")));
 		Assert.False(a.Intersects(b));
+	}
+
+	[Fact]
+	public void KeepsBigImportedNodesApartByTheirEstimatedSize()
+	{
+		string members = string.Join(
+			"\n",
+			[
+				"+aVeryLongAttributeNameThatMakesTheBoxWide : SomeEquallyLongTypeName",
+				.. Enumerable.Range(1, 9).Select(i => $"+attribute{i} : String"),
+			]
+		);
+		PlantUMLImportResult result = PlantUMLImporter.Import(
+			$"@startuml\n'@position B [60, 60]\nclass A {{\n{members}\n}}\nclass B {{\n{members}\n}}\n@enduml"
+		);
+
+		UMLNode a = result.Diagram.FindNode("A");
+		UMLNode b = result.Diagram.FindNode("B");
+		Assert.Equal(10, ((UMLClass)a).Attributes.Count);
+		Assert.False(
+			new Rect2(a.Position.Value, UMLNodeSize.Estimate(a)).Intersects(new Rect2(b.Position.Value, UMLNodeSize.Estimate(b)))
+		);
 	}
 
 	[Fact]

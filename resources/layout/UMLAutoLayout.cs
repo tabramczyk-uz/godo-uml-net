@@ -43,11 +43,7 @@ public static class UMLAutoLayout
 
 	public const float Margin = 40.0f;
 
-	/// <summary>
-	/// The footprint assumed for a node when keeping auto-placed nodes clear of
-	/// fixed ones; the model does not know the size of the containers.
-	/// </summary>
-	public static readonly Vector2 EstimatedNodeSize = new(160.0f, 100.0f);
+	/// <summary>How far apart <see cref="Separate"/> pushes two boxes by default.</summary>
 	public const float ClearanceBuffer = 20.0f;
 
 	/// <summary>
@@ -98,8 +94,8 @@ public static class UMLAutoLayout
 
 	/// <summary>
 	/// Pushes the auto-positioned nodes off the positioned ones and off each
-	/// other, as the class canvas would, taking every node to be
-	/// <see cref="EstimatedNodeSize"/>. For positions that will be written into
+	/// other, as the class canvas would, taking every node to be the size
+	/// the layout gives it (<see cref="UMLNodeSize.ForLayout"/>). For positions that will be written into
 	/// the source, such as an import or a paste, where no canvas push follows.
 	/// </summary>
 	public static void SeparateFromPositioned(UMLDiagram diagram)
@@ -109,7 +105,7 @@ public static class UMLAutoLayout
 		List<Rect2> fixedBoxes = [];
 		foreach (UMLNode node in diagram.Nodes)
 		{
-			var box = new Rect2(node.Position.Value, EstimatedNodeSize);
+			var box = new Rect2(node.Position.Value, UMLNodeSize.ForLayout(node));
 			if (node.IsAutoPositioned)
 			{
 				movable.Add(node);

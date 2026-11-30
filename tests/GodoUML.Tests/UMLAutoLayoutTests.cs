@@ -1564,7 +1564,7 @@ public class UMLAutoLayoutTests
 		);
 
 		List<Rect2> boxes = diagram
-			.Nodes.Select(node => new Rect2(node.Position.Value, UMLAutoLayout.EstimatedNodeSize))
+			.Nodes.Select(BoxOf)
 			.ToList();
 		for (int i = 0; i < boxes.Count; i++)
 		{
@@ -1702,7 +1702,7 @@ public class UMLAutoLayoutTests
 		);
 
 		// Resting on separate cells, the canvas has nothing to push apart.
-		Rect2[] rest = [new(a, UMLAutoLayout.EstimatedNodeSize), new(b, UMLAutoLayout.EstimatedNodeSize)];
+		Rect2[] rest = [new(a, UMLNodeSize.LayoutMinimum), new(b, UMLNodeSize.LayoutMinimum)];
 		Assert.Equal([a, b], UMLAutoLayout.Separate(rest, []));
 	}
 
@@ -1758,7 +1758,7 @@ public class UMLAutoLayoutTests
 	private static Vector2[] Push(UMLDiagram diagram, string[] autoPositioned, Rect2[] fixedBoxes)
 	{
 		Rect2[] rest = autoPositioned
-			.Select(name => new Rect2(PositionOf(diagram, name).Value, UMLAutoLayout.EstimatedNodeSize))
+			.Select(name => BoxOf(diagram.FindNode(name)))
 			.ToArray();
 		return UMLAutoLayout.Separate(rest, fixedBoxes);
 	}
@@ -1768,7 +1768,7 @@ public class UMLAutoLayoutTests
 	{
 		const string code = "class A\nclass B\nclass C\nA --> B";
 		var dropAt = new Vector2(60, 60);
-		Rect2[] dragged = [new(dropAt, UMLAutoLayout.EstimatedNodeSize)];
+		Rect2[] dragged = [new(dropAt, UMLNodeSize.LayoutMinimum)];
 
 		UMLDiagram whileDragging = Open(code);
 		Vector2[] pushedWhileDragging = Push(whileDragging, ["A", "C"], dragged);
@@ -1789,8 +1789,8 @@ public class UMLAutoLayoutTests
 
 		Assert.True(
 			AreClear(
-				new Rect2(PositionOf(diagram, "B").Value, UMLAutoLayout.EstimatedNodeSize),
-				new Rect2(PositionOf(diagram, "A").Value, UMLAutoLayout.EstimatedNodeSize)
+				BoxOf(diagram.FindNode("B")),
+				BoxOf(diagram.FindNode("A"))
 			)
 		);
 		Assert.Equal(new Vector2(60, 60), PositionOf(diagram, "B"));
