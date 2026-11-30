@@ -344,17 +344,25 @@ public static class UMLAutoLayout
 	/// and topmost nodes touch the block's edges. Its nodes are off the grid,
 	/// so the block covers every cell they reach into, and the offsets are
 	/// rounded to whole pixels for the positions written into the source.
+	///
+	/// The rings are spaced for the group's largest node, as if every cell were
+	/// that big (<see cref="RadialCell"/>), and each node keeps its exact
+	/// radial position, centred across its cell like a node in a column.
 	/// </summary>
 	private static Block LayOutRadial(List<UMLNode> group, List<UMLRelationship> relationships)
 	{
 		Dictionary<UMLNode, Vector2> cells = UMLRadialLayout.Layout(group, relationships);
 		var topLeft = new Vector2(cells.Values.Min(cell => cell.X), cells.Values.Min(cell => cell.Y));
 		var bottomRight = new Vector2(cells.Values.Max(cell => cell.X), cells.Values.Max(cell => cell.Y));
-		Vector2 spacing = new(ColumnSpacing, RowSpacing);
+		Vector2 largest = group.Select(UMLNodeSize.ForLayout).Aggregate((a, b) => a.Max(b));
+		Vector2 spacing = RadialCell(largest);
+		float room = largest.X;
 
 		Dictionary<UMLNode, Vector2> offsets = cells.ToDictionary(
 			entry => entry.Key,
-			entry => ((entry.Value - topLeft) * spacing).Round()
+			entry =>
+				((entry.Value - topLeft) * spacing).Round()
+				+ new Vector2((room - UMLNodeSize.ForLayout(entry.Key).X) / 2.0f, 0.0f)
 		);
 
 		// A span of exactly two cells covers three; the tolerance keeps a
@@ -362,7 +370,28 @@ public static class UMLAutoLayout
 		Vector2 span = bottomRight - topLeft;
 		int columns = Mathf.CeilToInt(span.X - RadialTolerance) + 1;
 		int rows = Mathf.CeilToInt(span.Y - RadialTolerance) + 1;
-		return new Block(offsets, new Vector2(columns * ColumnSpacing, rows * RowSpacing));
+		return new Block(offsets, new Vector2(columns, rows) * spacing);
+	}
+
+	/// <summary>
+	/// The cell a radial group is laid out on, given its
+	/// <paramref name="largest"/> node: as wide and tall as that node plus the
+	/// gaps, and never smaller than a cell of the grid. The radial layout only
+	/// keeps nodes a cell apart, in any direction, not a cell apart across or
+	/// down, so two nodes may also sit diagonally a cell apart; boxes that
+	/// fill most of a cell both ways could then overlap. They can't while
+	/// <c>(w / cellW)² + (h / cellH)² ≤ 1</c>, which a cell of the grid with
+	/// nodes of <see cref="UMLNodeSize.LayoutMinimum"/> meets easily; past it
+	/// the cell grows evenly until it holds again.
+	/// </summary>
+	private static Vector2 RadialCell(Vector2 largest)
+	{
+		var cell = new Vector2(
+			Mathf.Max(ColumnSpacing, largest.X + ColumnGap),
+			Mathf.Max(RowSpacing, largest.Y + RowGap)
+		);
+		float filled = (largest / cell).LengthSquared();
+		return filled > 1.0f ? (cell * Mathf.Sqrt(filled)).Ceil() : cell;
 	}
 
 	/// <summary>

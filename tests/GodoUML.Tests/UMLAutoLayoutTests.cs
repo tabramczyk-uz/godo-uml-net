@@ -905,6 +905,30 @@ public class UMLAutoLayoutTests
 		AssertApart(diagram);
 	}
 
+	[Theory]
+	[InlineData(3)]
+	[InlineData(7)]
+	[InlineData(12)]
+	public void SpacesAnAssociationGroupForItsWidestNode(int count)
+	{
+		UMLDiagram diagram = Build(
+			[
+				"class Hub",
+				.. WideClass("Wide"),
+				.. TallClass("Tall"),
+				.. Enumerable.Range(1, count).Select(i => $"class N{i}"),
+				"class Leaf",
+				"Hub -- Wide",
+				"Hub -- Tall",
+				.. Enumerable.Range(1, count).Select(i => $"Hub -- N{i}"),
+				"Wide -- Leaf",
+			]
+		);
+
+		AssertApart(diagram, keepGaps: false);
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
 	[Fact]
 	public void FitsAWideNodeIntoACycleRing()
 	{
