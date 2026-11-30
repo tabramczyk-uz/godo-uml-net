@@ -39,3 +39,12 @@ Reversing DFS back edges stacked a cycle one node per row, with the line that cl
 - The ring is turned so that nodes with lines to rows above sit on its top and nodes with lines to rows below on its bottom. The compound's row grows to the compound's height; the other nodes in it are top-aligned.
 
 Cycles only come from unusual input, so some gaps are accepted. Lines between nodes of a compound that aren't next to each other on the ring cut across it and may run through a node. A node with lines both up and down has one of them run past the compound. In rings of 3×3 cells or more, the outside lines of the nodes on the left and right sides run past the corner nodes. Nodes beside a tall compound leave empty space under them. A very large cycle makes a large ring.
+
+## Amendment (2026-11-30): roots move down, satellites hang below what they join
+
+Rows are counted down from the top, so every node without a parent stood in the top row however far down its children were, and since only hierarchical relationships give rows, every node joined to a hierarchical group only by associations and dependencies stood there too. On `manual-checks.guml` with its positions removed, 9 of 14 nodes shared the top row, and the lines from them crossed the whole diagram.
+
+- After the layering, a node (or cycle compound) with no hierarchical parent but some hierarchical children moves down to one row above the highest of them.
+- A satellite node (see `CONTEXT.md`), a node of a hierarchical group with no hierarchical relationship of its own, goes one row below the node it is first reached from by a breadth-first walk along associations and dependencies, started from all the other nodes in declaration order. So an association decides the row of a satellite, and only of a satellite: it never moves a node that has a hierarchical relationship. Chains of satellites run down a row per node; the walk breaks rings of them.
+
+Network simplex layering (as in Graphviz `dot`) was considered and deferred (see `docs/ideas.md`). It would also move a node that has a parent down to just above its children: with `A → X`, `X → C1`, `X → C2`, `A → B → D → C1`, `D → C2`, it puts X in row 2 instead of row 1. Such cases are rare in class diagrams, and it costs about ten times the code.
