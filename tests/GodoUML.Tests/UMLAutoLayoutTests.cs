@@ -80,17 +80,26 @@ public class UMLAutoLayoutTests
 		// X and Y share their parent P, so without the associations they would
 		// keep declaration order, Y first. Each is pulled towards the node it is
 		// associated with in the row above: X towards A on the left, Y towards B.
+		// A and B each have a subclass, which keeps them in the top row; without
+		// one they would be satellites, hanging below X and Y.
 		UMLDiagram diagram = Build(
 			"class A",
 			"class B",
 			"class P",
 			"class Y",
 			"class X",
+			"class A2",
+			"class B2",
 			"Y --|> P",
 			"X --|> P",
+			"A2 --|> A",
+			"B2 --|> B",
 			"X --> A",
 			"Y --> B"
 		);
+
+		Assert.Equal(Row(0), diagram.FindNode("A").Position.Value.Y);
+		Assert.Equal(Row(0), diagram.FindNode("B").Position.Value.Y);
 
 		Assert.Equal(diagram.FindNode("X").Position.Value.Y, diagram.FindNode("Y").Position.Value.Y);
 		Assert.True(diagram.FindNode("X").Position.Value.X < diagram.FindNode("Y").Position.Value.X);
@@ -480,8 +489,197 @@ public class UMLAutoLayoutTests
 			"Friend --> Base"
 		);
 
-		Assert.Equal(Row(0), diagram.FindNode("Friend").Position.Value.Y);
-		Assert.Equal(1, Mathf.Abs(CellOf(diagram, "Friend").X - CellOf(diagram, "Base").X));
+		// Friend has no hierarchical relationship, so it hangs below Base.
+		Assert.Equal(Row(1), diagram.FindNode("Friend").Position.Value.Y);
+		Assert.True(Mathf.Abs(CellOf(diagram, "Friend").X - CellOf(diagram, "Base").X) <= 1);
+	}
+
+	/// <summary>
+	/// A satellite node, <c>Warehouse</c>, joined only to <c>Product</c>,
+	/// which has a parent above it.
+	/// </summary>
+	[Theory]
+	[InlineData("Warehouse --> Product")]
+	[InlineData("Product --> Warehouse")]
+	[InlineData("Warehouse ..> Product")]
+	[InlineData("Product ..> Warehouse")]
+	[InlineData("Warehouse -- Product")]
+	public void HangsASatelliteStraightBelowItsOnlyNeighbour(string association)
+	{
+		UMLDiagram diagram = Build("class Warehouse", "class Shop", "class Product", "Product --|> Shop", association);
+
+		Assert.Equal(Row(1), diagram.FindNode("Product").Position.Value.Y);
+		Assert.Equal(Row(2), diagram.FindNode("Warehouse").Position.Value.Y);
+		Assert.Equal(CellOf(diagram, "Product").X, CellOf(diagram, "Warehouse").X);
+	}
+
+	[Fact]
+	public void HangsAChainOfSatellitesOneRowPerNode()
+	{
+		UMLDiagram diagram = Build(
+			"class Order",
+			"class OrderLine",
+			"actor Shopper",
+			"usecase PlaceOrder",
+			"usecase TrackParcel",
+			"Order *-- OrderLine",
+			"Shopper -- PlaceOrder",
+			"Shopper --> TrackParcel",
+			"PlaceOrder ..> Order"
+		);
+
+		Assert.Equal(Row(1), diagram.FindNode("PlaceOrder").Position.Value.Y);
+		Assert.Equal(Row(2), diagram.FindNode("Shopper").Position.Value.Y);
+		Assert.Equal(Row(3), diagram.FindNode("TrackParcel").Position.Value.Y);
+		Assert.Equal(CellOf(diagram, "PlaceOrder").X, CellOf(diagram, "Shopper").X);
+		Assert.Equal(CellOf(diagram, "Shopper").X, CellOf(diagram, "TrackParcel").X);
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	/// <summary>
+	/// <c>Friend</c> is joined to <c>Top</c> in row 0 and <c>Mid</c> in row 1,
+	/// and hangs below whichever the walk reaches it from first, the one
+	/// declared first.
+	/// </summary>
+	[Theory]
+	[InlineData(true, 1)]
+	[InlineData(false, 2)]
+	public void HangsASatelliteBelowTheNeighbourItIsReachedFromFirst(bool topFirst, int row)
+	{
+		string[] classes = topFirst ? ["class Top", "class Mid"] : ["class Mid", "class Top"];
+		UMLDiagram diagram = Build([.. classes, "class Friend", "Mid --|> Top", "Friend --> Top", "Friend --> Mid"]);
+
+		Assert.Equal(Row(row), diagram.FindNode("Friend").Position.Value.Y);
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void BreaksARingOfSatellites()
+	{
+		UMLDiagram diagram = Build(
+			[
+				"class Top",
+				"class Bottom",
+				"Bottom --|> Top",
+				.. Classes(5, "S"),
+				"S1 -- Bottom",
+				.. Enumerable.Range(2, 4).Select(i => $"S{i} -- S{i - 1}"),
+				"S5 -- S1",
+			]
+		);
+
+		List<Vector2> positions = diagram.Nodes.Select(node => node.Position.Value).ToList();
+		Assert.Equal(positions.Count, positions.Distinct().Count());
+		Assert.Equal(Row(2), diagram.FindNode("S1").Position.Value.Y);
+		Assert.Equal(Row(3), diagram.FindNode("S2").Position.Value.Y);
+		Assert.Equal(Row(3), diagram.FindNode("S5").Position.Value.Y);
+	}
+
+	[Fact]
+	public void LeavesTheRowsOfTheOtherNodesAloneWhenSatellitesAreAdded()
+	{
+		UMLDiagram without = Build(Shop);
+		UMLDiagram with = Build(
+			[
+				.. Shop,
+				"class Stock",
+				"class Supplier",
+				"class Invoice",
+				"Stock --> Ebook",
+				"Supplier -- Stock",
+				"Invoice ..> Shop",
+				"Invoice ..> Paperback",
+			]
+		);
+
+		Assert.All(
+			without.Nodes,
+			node => Assert.Equal(node.Position.Value.Y, with.FindNode(node.Name).Position.Value.Y)
+		);
+	}
+
+	/// <summary>
+	/// <c>manual-checks.guml</c> with its positions and members left out: a
+	/// class without a parent far above its child (Shippable), and satellites
+	/// alone (Warehouse, PaymentGateway, OrderStatus) and in a chain
+	/// (PlaceOrder, Shopper, TrackParcel). Before task 3.6, 9 of its 14 nodes
+	/// stood in the top row.
+	/// </summary>
+	private static readonly string[] ManualChecks =
+	[
+		"abstract Product",
+		"class Book",
+		"class Ebook",
+		"interface Shippable",
+		"enum OrderStatus",
+		"class Order",
+		"class OrderLine",
+		"class Customer",
+		"class Address",
+		"node PaymentGateway",
+		"actor Shopper",
+		"usecase PlaceOrder",
+		"usecase TrackParcel",
+		"class Warehouse",
+		"Book --|> Product",
+		"Ebook --|> Product",
+		"Book ..|> Shippable",
+		"Order \"1\" *-- \"1..*\" OrderLine : lines",
+		"OrderLine \"0..*\" o-- \"1\" Product : item",
+		"Customer \"1\" o-- \"0..*\" Address : ships to",
+		"Customer \"1\" --> \"0..*\" Order : places",
+		"Order ..> PaymentGateway : pays via",
+		"Order ..> OrderStatus",
+		"Warehouse --> Product : holds",
+		"Shopper -- PlaceOrder",
+		"Shopper --> TrackParcel",
+		"PlaceOrder ..> Order",
+	];
+
+	[Fact]
+	public void PlacesTheNodesOfTheManualCheckDiagramNearWhatTheyJoin()
+	{
+		UMLDiagram diagram = Build(ManualChecks);
+
+		Assert.Equal(
+			["Order", "Customer"],
+			diagram.Nodes.Where(node => node.Position.Value.Y == Row(0)).Select(node => node.Name).OrderDescending()
+		);
+		Assert.Equal(CellOf(diagram, "Book") - new Vector2(0, 1), CellOf(diagram, "Shippable"));
+		Assert.Equal(CellOf(diagram, "Product") + new Vector2(0, 1), CellOf(diagram, "Warehouse"));
+		AssertLinesClear(diagram, LinesOf(diagram));
+	}
+
+	[Fact]
+	public void LaysOutTheManualCheckDiagramTheSameEveryTime()
+	{
+		Assert.Equal(
+			Build(ManualChecks).Nodes.Select(node => node.Position),
+			Build(ManualChecks).Nodes.Select(node => node.Position)
+		);
+	}
+
+	[Theory]
+	[InlineData("Shippable")]
+	[InlineData("Shopper")]
+	[InlineData("Order")]
+	public void PinningANodeOfTheManualCheckDiagramLeavesTheOthersInPlace(string pinned)
+	{
+		// Declarations come first, so the first line ending in the name is its own.
+		string declaration = ManualChecks.First(line => line.EndsWith($" {pinned}"));
+		UMLDiagram before = Open(string.Join("\n", ManualChecks));
+		UMLDiagram after = Open(
+			string.Join(
+				"\n",
+				ManualChecks.Select(line => line == declaration ? $"{line}\n\tposition: [2000, 2000]" : line)
+			)
+		);
+
+		Assert.Equal(new Vector2(2000, 2000), PositionOf(after, pinned));
+		Assert.All(
+			before.Nodes.Where(node => node.Name != pinned),
+			node => Assert.Equal(node.Position, PositionOf(after, node.Name))
+		);
 	}
 
 	[Fact]
@@ -686,17 +884,19 @@ public class UMLAutoLayoutTests
 	[Fact]
 	public void KeepsAnAssociationFromTheTopRowToTheBottomClear()
 	{
-		// Friend has no parent, so it stands in the top row, two rows above
-		// the class it uses.
+		// Friend's subclass Pal keeps it in the top row, two rows above the
+		// class it uses.
 		UMLDiagram diagram = Build(
 			"class Base",
 			"class Left",
 			"class Right",
 			"class Leaf",
 			"class Friend",
+			"class Pal",
 			"Left --|> Base",
 			"Right --|> Base",
 			"Leaf --|> Left",
+			"Pal --|> Friend",
 			"Friend --> Leaf"
 		);
 
@@ -780,8 +980,18 @@ public class UMLAutoLayoutTests
 	[Fact]
 	public void PutsAParentStraightAboveItsOnlyChild()
 	{
-		UMLDiagram diagram = Build("class Friend", "class Base", "class Derived", "Derived --|> Base", "Friend --> Base");
+		// Friend stands in Base's row, kept there by its subclass Pal.
+		UMLDiagram diagram = Build(
+			"class Friend",
+			"class Base",
+			"class Derived",
+			"class Pal",
+			"Derived --|> Base",
+			"Pal --|> Friend",
+			"Friend --> Base"
+		);
 
+		Assert.Equal(Row(0), diagram.FindNode("Friend").Position.Value.Y);
 		Assert.Equal(CellOf(diagram, "Base").X, CellOf(diagram, "Derived").X);
 	}
 

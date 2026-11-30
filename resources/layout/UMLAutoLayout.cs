@@ -13,7 +13,9 @@ using Godot;
 /// A hierarchical group gets a layered layout in the Sugiyama spirit:
 /// hierarchical relationships are read as "this one belongs above that one",
 /// a cycle of them is laid out as one block (<see cref="UMLCycleCompounds"/>),
-/// nodes are pushed as far down as those relationships require, and each row
+/// nodes are pushed as far down as those relationships require, a node with
+/// no parent goes just above its children, a node with no hierarchical
+/// relationship at all hangs below a node it is joined to, and each row
 /// is then ordered, by every relationship, to keep the lines between rows as
 /// untangled as the barycentre rule can manage. Finally every node gets a
 /// grid column (<see cref="UMLColumnAssignment"/>), chosen so that the
@@ -364,6 +366,7 @@ public static class UMLAutoLayout
 		List<(int From, int To)> itemHierarchy = BetweenItems(hierarchy, items);
 		int[] layers = AssignLayers(items.ItemCount, itemHierarchy);
 		MoveRootsDown(layers, itemHierarchy);
+		HangSatellites(layers, items, hierarchy, pulls);
 		items.SetLayers(layers);
 		UMLCycleCompounds.Arrange(items, cycles, [.. hierarchy, .. pulls]);
 
@@ -551,9 +554,10 @@ public static class UMLAutoLayout
 	/// specific one, so superclasses end up on top, and an aggregation points from
 	/// the whole to its parts. Associations and dependencies only become
 	/// <c>Pulls</c>, which draw their two nodes together when a row is ordered
-	/// but never move a node to another row: in real designs they often form
-	/// cycles, and letting them decide the layers made cycle removal fire on
-	/// ordinary diagrams (see ADR-0002).
+	/// but never move a node to another row, except to hang a satellite node
+	/// below its neighbour: in real designs they often form cycles, and letting
+	/// them decide the layers made cycle removal fire on ordinary diagrams (see
+	/// ADR-0002).
 	/// </summary>
 	private static (List<(int From, int To)> Hierarchy, List<(int From, int To)> Pulls) BuildEdges(
 		List<UMLRelationship> relationships,
@@ -656,6 +660,52 @@ public static class UMLAutoLayout
 			if (!hasParent[item] && highestChild[item] != int.MaxValue)
 			{
 				layers[item] = highestChild[item] - 1;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Gives each satellite node, a node of the group with no hierarchical
+	/// relationship of its own, the row just below the node it hangs from.
+	/// Nothing above or below says where it belongs, and left to the layering
+	/// it would sit in the top row, however far away the nodes it is joined
+	/// to. A breadth-first walk starts from all the other nodes at once, in
+	/// declaration order, and follows associations and dependencies, either
+	/// way round; each satellite hangs one row below the node it is first
+	/// reached from. So a chain of satellites runs down one row per node, and
+	/// the walk breaks a ring of them where it meets itself. The rows of the
+	/// other nodes never change. Satellites are never part of a cycle
+	/// compound, so each is an item of its own.
+	/// </summary>
+	private static void HangSatellites(
+		int[] layers,
+		UMLLayerItems items,
+		List<(int From, int To)> hierarchy,
+		List<(int From, int To)> pulls
+	)
+	{
+		bool[] reached = new bool[items.NodeCount];
+		foreach ((int from, int to) in hierarchy)
+		{
+			reached[from] = true;
+			reached[to] = true;
+		}
+
+		List<int>[] neighbours = BuildNeighbours(items.NodeCount, pulls);
+		var queue = new Queue<int>(Enumerable.Range(0, items.NodeCount).Where(node => reached[node]));
+		while (queue.Count > 0)
+		{
+			int node = queue.Dequeue();
+			foreach (int neighbour in neighbours[node].Order())
+			{
+				if (reached[neighbour])
+				{
+					continue;
+				}
+
+				reached[neighbour] = true;
+				layers[items.ItemOf(neighbour)] = layers[items.ItemOf(node)] + 1;
+				queue.Enqueue(neighbour);
 			}
 		}
 	}
