@@ -130,14 +130,21 @@ public class UMLAutoLayoutTests
 
 	private static float Column(int column) => UMLAutoLayout.Margin + (column * UMLAutoLayout.ColumnSpacing);
 
+	/// <summary>
+	/// The top-left corner of the room the layout gives <paramref name="name"/>,
+	/// on the grid; a node narrower than the room is drawn centred in it.
+	/// </summary>
+	private static Vector2 RoomOf(UMLDiagram diagram, string name) =>
+		UMLNodeSize.LayoutBox(diagram.FindNode(name)).Position;
+
 	[Fact]
 	public void PutsAThreeNodeCycleRoundATwoByTwoBlock()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "A *-- B", "B *-- C", "C *-- A");
 
-		Assert.Equal(new Vector2(Column(0), Row(0)), diagram.FindNode("A").Position);
-		Assert.Equal(new Vector2(Column(1), Row(0)), diagram.FindNode("B").Position);
-		Assert.Equal(new Vector2(Column(1), Row(1)), diagram.FindNode("C").Position);
+		Assert.Equal(new Vector2(Column(0), Row(0)), RoomOf(diagram, "A"));
+		Assert.Equal(new Vector2(Column(1), Row(0)), RoomOf(diagram, "B"));
+		Assert.Equal(new Vector2(Column(1), Row(1)), RoomOf(diagram, "C"));
 	}
 
 	[Fact]
@@ -145,8 +152,8 @@ public class UMLAutoLayoutTests
 	{
 		UMLDiagram diagram = Build("class A", "class B", "A *-- B", "B *-- A");
 
-		Assert.Equal(new Vector2(Column(0), Row(0)), diagram.FindNode("A").Position);
-		Assert.Equal(new Vector2(Column(1), Row(0)), diagram.FindNode("B").Position);
+		Assert.Equal(new Vector2(Column(0), Row(0)), RoomOf(diagram, "A"));
+		Assert.Equal(new Vector2(Column(1), Row(0)), RoomOf(diagram, "B"));
 	}
 
 	[Fact]
@@ -220,8 +227,8 @@ public class UMLAutoLayoutTests
 	{
 		UMLDiagram diagram = Build("class A", "class B", "A *-- B", "B --> A", "A *-- A");
 
-		Assert.Equal(new Vector2(Column(0), Row(0)), diagram.FindNode("A").Position);
-		Assert.Equal(new Vector2(Column(0), Row(1)), diagram.FindNode("B").Position);
+		Assert.Equal(new Vector2(Column(0), Row(0)), RoomOf(diagram, "A"));
+		Assert.Equal(new Vector2(Column(0), Row(1)), RoomOf(diagram, "B"));
 	}
 
 	[Fact]
@@ -322,8 +329,8 @@ public class UMLAutoLayoutTests
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "class K", "A *-- B", "B *-- C", "C *-- A", "C *-- K");
 
-		Assert.Equal(new Vector2(Column(1), Row(1)), diagram.FindNode("C").Position);
-		Assert.Equal(new Vector2(Column(1), Row(2)), diagram.FindNode("K").Position);
+		Assert.Equal(new Vector2(Column(1), Row(1)), RoomOf(diagram, "C"));
+		Assert.Equal(new Vector2(Column(1), Row(2)), RoomOf(diagram, "K"));
 	}
 
 	private static readonly string[] CycleWithChild =
@@ -384,9 +391,9 @@ public class UMLAutoLayoutTests
 	{
 		UMLDiagram diagram = Build(Classes(6));
 
-		Assert.Equal(new Vector2(Column(0), Row(0)), diagram.FindNode("C1").Position);
-		Assert.Equal(new Vector2(Column(3), Row(0)), diagram.FindNode("C4").Position);
-		Assert.Equal(new Vector2(Column(0), Row(1)), diagram.FindNode("C5").Position);
+		Assert.Equal(new Vector2(Column(0), Row(0)), RoomOf(diagram, "C1"));
+		Assert.Equal(new Vector2(Column(3), Row(0)), RoomOf(diagram, "C4"));
+		Assert.Equal(new Vector2(Column(0), Row(1)), RoomOf(diagram, "C5"));
 	}
 
 	[Fact]
@@ -396,7 +403,7 @@ public class UMLAutoLayoutTests
 
 		Assert.Equal(Row(0), diagram.FindNode("Base").Position.Value.Y);
 		Assert.Equal(Row(1), diagram.FindNode("Derived").Position.Value.Y);
-		Assert.Equal(new Vector2(Column(0), Row(3)), diagram.FindNode("Loose").Position);
+		Assert.Equal(new Vector2(Column(0), Row(3)), RoomOf(diagram, "Loose"));
 	}
 
 	/// <summary>
@@ -411,7 +418,7 @@ public class UMLAutoLayoutTests
 
 	private static Vector2 CellOf(UMLDiagram diagram, string name)
 	{
-		Vector2 position = diagram.FindNode(name).Position.Value - (Vector2.One * UMLAutoLayout.Margin);
+		Vector2 position = UMLNodeSize.LayoutBox(diagram.FindNode(name)).Position - (Vector2.One * UMLAutoLayout.Margin);
 		return new Vector2(position.X / UMLAutoLayout.ColumnSpacing, position.Y / UMLAutoLayout.RowSpacing);
 	}
 
@@ -453,7 +460,7 @@ public class UMLAutoLayoutTests
 
 		float lowestInAGroup = diagram.Nodes.Where(node => node.Name != "Loose").Max(node => node.Position.Value.Y);
 		Assert.Equal(lowestInAGroup + (2 * UMLAutoLayout.RowSpacing), diagram.FindNode("Loose").Position.Value.Y);
-		Assert.Equal(Column(0), diagram.FindNode("Loose").Position.Value.X);
+		Assert.Equal(Column(0), RoomOf(diagram, "Loose").X);
 	}
 
 	[Fact]
@@ -711,7 +718,7 @@ public class UMLAutoLayoutTests
 	private static Vector2 CenterOf(UMLDiagram diagram, string name)
 	{
 		UMLNode node = diagram.FindNode(name);
-		return node.Position.Value + (UMLNodeSize.ForLayout(node) / 2.0f);
+		return UMLNodeSize.LayoutBox(node).GetCenter();
 	}
 
 	[Fact]
@@ -837,7 +844,10 @@ public class UMLAutoLayoutTests
 	}
 
 	/// <summary>The box the layout gives <paramref name="node"/>.</summary>
-	private static Rect2 BoxOf(UMLNode node) => new(node.Position.Value, UMLNodeSize.ForLayout(node));
+	private static Rect2 BoxOf(UMLNode node) => UMLNodeSize.LayoutBox(node);
+
+	/// <summary>The box <paramref name="node"/> will be drawn in.</summary>
+	private static Rect2 DrawnBoxOf(UMLNode node) => new(node.Position.Value, UMLNodeSize.Estimate(node));
 
 	/// <summary>
 	/// Checks that no two nodes' boxes overlap, and with
@@ -924,6 +934,20 @@ public class UMLAutoLayoutTests
 		UMLDiagram diagram = Build(["class Parent", .. WideClass("Child"), "Child --|> Parent"]);
 
 		Assert.Equal(CenterOf(diagram, "Parent").X, CenterOf(diagram, "Child").X);
+	}
+
+	[Fact]
+	public void DrawsNodesNarrowerThanTheirRoomOnTheColumnsCentreLine()
+	{
+		// Shopper (an actor, 100 px), PlaceOrder (148 px) and TrackParcel
+		// (158 px) are all narrower than the 160 px a node is given, and hang
+		// in one column; drawn at the left of their room, the actor stood
+		// 24 px left of the line through the other two.
+		UMLDiagram diagram = Build(ManualChecks);
+
+		float centre = DrawnBoxOf(diagram.FindNode("PlaceOrder")).GetCenter().X;
+		Assert.Equal(centre, DrawnBoxOf(diagram.FindNode("Shopper")).GetCenter().X);
+		Assert.Equal(centre, DrawnBoxOf(diagram.FindNode("TrackParcel")).GetCenter().X);
 	}
 
 	[Fact]
@@ -1386,9 +1410,9 @@ public class UMLAutoLayoutTests
 		UMLDiagram diagram = Build("class C", "class A", "class B", "A *-- B", "B *-- C", "C *-- A");
 
 		// The same block as with A declared first, now starting from C.
-		Assert.Equal(new Vector2(Column(0), Row(0)), diagram.FindNode("C").Position);
-		Assert.Equal(new Vector2(Column(1), Row(0)), diagram.FindNode("A").Position);
-		Assert.Equal(new Vector2(Column(1), Row(1)), diagram.FindNode("B").Position);
+		Assert.Equal(new Vector2(Column(0), Row(0)), RoomOf(diagram, "C"));
+		Assert.Equal(new Vector2(Column(1), Row(0)), RoomOf(diagram, "A"));
+		Assert.Equal(new Vector2(Column(1), Row(1)), RoomOf(diagram, "B"));
 	}
 
 	[Fact]
@@ -1747,7 +1771,7 @@ public class UMLAutoLayoutTests
 	{
 		UMLDiagram diagram = Open("class A\nclass B\n\tposition: [60, 60]");
 
-		Assert.Equal(new Vector2(UMLAutoLayout.Margin, UMLAutoLayout.Margin), PositionOf(diagram, "A"));
+		Assert.Equal(new Vector2(UMLAutoLayout.Margin, UMLAutoLayout.Margin), RoomOf(diagram, "A"));
 	}
 
 	/// <summary>
@@ -1788,10 +1812,7 @@ public class UMLAutoLayoutTests
 		UMLAutoLayout.SeparateFromPositioned(diagram);
 
 		Assert.True(
-			AreClear(
-				BoxOf(diagram.FindNode("B")),
-				BoxOf(diagram.FindNode("A"))
-			)
+			AreClear(DrawnBoxOf(diagram.FindNode("B")), DrawnBoxOf(diagram.FindNode("A")))
 		);
 		Assert.Equal(new Vector2(60, 60), PositionOf(diagram, "B"));
 	}

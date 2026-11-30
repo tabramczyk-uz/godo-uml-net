@@ -112,7 +112,7 @@ public static class UMLAutoLayout
 		List<Rect2> fixedBoxes = [];
 		foreach (UMLNode node in diagram.Nodes)
 		{
-			var box = new Rect2(node.Position.Value, UMLNodeSize.ForLayout(node));
+			var box = new Rect2(node.Position.Value, UMLNodeSize.Estimate(node));
 			if (node.IsAutoPositioned)
 			{
 				movable.Add(node);
@@ -163,6 +163,15 @@ public static class UMLAutoLayout
 		}
 
 		PlaceGrid(unconnected, gridTop, Mathf.Max(MinimumGridColumns, gridColumns), positions);
+
+		// Everything above places the room each node takes, at least
+		// LayoutMinimum wide; a narrower node is drawn in the middle of it, so
+		// nodes stacked in a column share a centre line whatever their widths.
+		foreach (UMLNode node in nodes)
+		{
+			positions[node] += UMLNodeSize.Inset(node);
+		}
+
 		return positions;
 	}
 

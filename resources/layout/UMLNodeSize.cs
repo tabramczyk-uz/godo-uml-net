@@ -103,6 +103,25 @@ public static class UMLNodeSize
 	}
 
 	/// <summary>
+	/// How far a node is drawn from the top-left corner of the room
+	/// <see cref="ForLayout"/> gives it: centred across it, at its top. Zero
+	/// for a node at least as wide as <see cref="LayoutMinimum"/>.
+	/// </summary>
+	public static Vector2 Inset(UMLNode node)
+	{
+		return new Vector2((ForLayout(node).X - Estimate(node).X) / 2.0f, 0.0f);
+	}
+
+	/// <summary>
+	/// The room the layout gives <paramref name="node"/> at its position:
+	/// <see cref="ForLayout"/> in size, with the node centred across it.
+	/// </summary>
+	public static Rect2 LayoutBox(UMLNode node)
+	{
+		return new Rect2(node.Position.Value - Inset(node), ForLayout(node));
+	}
+
+	/// <summary>
 	/// A classifier box: the stereotype, if its notation has one, above the
 	/// name, then a line per attribute and per operation, as
 	/// <c>UMLClassContainer</c> writes them.

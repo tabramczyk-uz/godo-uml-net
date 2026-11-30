@@ -102,8 +102,8 @@ public class UMLClipboardTests
 		);
 
 		UMLDiagram pasted = Parse(code);
-		Rect2 a = new(pasted.FindNode("A").Position.Value, UMLNodeSize.ForLayout(pasted.FindNode("A")));
-		Rect2 b = new(pasted.FindNode("B").Position.Value, UMLNodeSize.ForLayout(pasted.FindNode("B")));
+		Rect2 a = new(pasted.FindNode("A").Position.Value, UMLNodeSize.Estimate(pasted.FindNode("A")));
+		Rect2 b = new(pasted.FindNode("B").Position.Value, UMLNodeSize.Estimate(pasted.FindNode("B")));
 		Assert.False(a.Intersects(b));
 	}
 

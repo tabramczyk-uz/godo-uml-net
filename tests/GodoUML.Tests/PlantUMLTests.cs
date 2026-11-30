@@ -355,8 +355,8 @@ public class PlantUMLImporterTests
 			"@startuml\n'@position B [60, 60]\nclass A\nclass B\n@enduml"
 		);
 
-		Rect2 a = new(result.Diagram.FindNode("A").Position.Value, UMLNodeSize.ForLayout(result.Diagram.FindNode("A")));
-		Rect2 b = new(result.Diagram.FindNode("B").Position.Value, UMLNodeSize.ForLayout(result.Diagram.FindNode("B")));
+		Rect2 a = new(result.Diagram.FindNode("A").Position.Value, UMLNodeSize.Estimate(result.Diagram.FindNode("A")));
+		Rect2 b = new(result.Diagram.FindNode("B").Position.Value, UMLNodeSize.Estimate(result.Diagram.FindNode("B")));
 		Assert.False(a.Intersects(b));
 	}
 

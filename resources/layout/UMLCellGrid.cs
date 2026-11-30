@@ -8,12 +8,14 @@ using Godot;
 /// <see cref="UMLAutoLayout.ColumnGap"/>, each row as tall as its tallest node
 /// plus <see cref="UMLAutoLayout.RowGap"/>, and never smaller than a cell of
 /// <see cref="UMLAutoLayout.ColumnSpacing"/> by
-/// <see cref="UMLAutoLayout.RowSpacing"/>. A node is centred across its
-/// column, so nodes stacked in one column share a centre line and the
-/// straight line between them is vertical, and it stands at the top of its
-/// row. The gap follows the node, so a column of nodes no bigger than
-/// <see cref="UMLNodeSize.LayoutMinimum"/> puts them exactly where a grid of
-/// equal cells would.
+/// <see cref="UMLAutoLayout.RowSpacing"/>. The sizes here are the room each
+/// node takes (<see cref="UMLNodeSize.ForLayout"/>). A node's room is centred
+/// across its column, so nodes stacked in one column share a centre line and
+/// the straight line between them is vertical, and it stands at the top of
+/// its row. The gap follows the room, so rooms of
+/// <see cref="UMLNodeSize.LayoutMinimum"/> land exactly where a grid of equal
+/// cells would put them; <see cref="UMLAutoLayout"/> then draws a narrower
+/// node centred in its room.
 /// </summary>
 public static class UMLCellGrid
 {
