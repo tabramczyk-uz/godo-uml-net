@@ -297,7 +297,8 @@ public static class UMLAutoLayout
 	/// <summary>
 	/// Lays <paramref name="nodes"/> out row by row in declaration order,
 	/// <paramref name="columns"/> to a row, starting <paramref name="top"/>
-	/// pixels down.
+	/// pixels down, the columns and rows sized to their nodes
+	/// (<see cref="UMLCellGrid"/>).
 	/// </summary>
 	private static void PlaceGrid(
 		List<UMLNode> nodes,
@@ -306,12 +307,12 @@ public static class UMLAutoLayout
 		Dictionary<UMLNode, Vector2> positions
 	)
 	{
+		Vector2I[] cells = Enumerable.Range(0, nodes.Count).Select(i => new Vector2I(i % columns, i / columns)).ToArray();
+		Vector2[] sizes = nodes.Select(UMLNodeSize.ForLayout).ToArray();
+		(Vector2[] placed, _) = UMLCellGrid.Place(cells, sizes, Vector2I.Zero);
 		for (int i = 0; i < nodes.Count; i++)
 		{
-			positions[nodes[i]] = new Vector2(
-				Margin + (i % columns * ColumnSpacing),
-				Margin + top + (i / columns * RowSpacing)
-			);
+			positions[nodes[i]] = new Vector2(Margin, Margin + top) + placed[i];
 		}
 	}
 

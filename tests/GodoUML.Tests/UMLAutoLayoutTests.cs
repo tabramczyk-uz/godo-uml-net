@@ -930,6 +930,60 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
+	public void SizesTheColumnsAndRowsOfTheUnconnectedGridToTheirNodes()
+	{
+		UMLDiagram diagram = Build(
+			[
+				"class A",
+				.. WideClass("Wide"),
+				"class B",
+				"class C",
+				.. TallClass("Tall"),
+				"class D",
+				"class E",
+				"class F",
+				"class G",
+				"class H",
+			]
+		);
+
+		Assert.Equal(diagram.FindNode("A").Position.Value.Y, diagram.FindNode("Wide").Position.Value.Y);
+		AssertApart(diagram);
+	}
+
+	[Fact]
+	public void PacksGroupsWithWideNodesWithoutOverlap()
+	{
+		UMLDiagram diagram = Build(
+			[
+				.. WideClass("W1"),
+				"class D1",
+				"D1 --|> W1",
+				"class Hub",
+				.. TallClass("T2"),
+				"class N2",
+				"Hub -- T2",
+				"Hub -- N2",
+				"class B3",
+				.. WideClass("W3"),
+				"W3 --|> B3",
+				.. WideClass("Loose1"),
+				.. TallClass("Loose2"),
+				"class Loose3",
+			]
+		);
+
+		AssertApart(diagram, keepGaps: false);
+		float lowestInAGroup = new[] { "W1", "D1", "Hub", "T2", "N2", "B3", "W3" }
+			.Select(name => BoxOf(diagram.FindNode(name)).End.Y)
+			.Max();
+		Assert.All(
+			new[] { "Loose1", "Loose2", "Loose3" },
+			name => Assert.True(diagram.FindNode(name).Position.Value.Y > lowestInAGroup)
+		);
+	}
+
+	[Fact]
 	public void FitsAWideNodeIntoACycleRing()
 	{
 		UMLDiagram diagram = Build(
