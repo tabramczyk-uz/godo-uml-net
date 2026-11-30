@@ -48,3 +48,13 @@ Rows are counted down from the top, so every node without a parent stood in the 
 - A satellite node (see `CONTEXT.md`), a node of a hierarchical group with no hierarchical relationship of its own, goes one row below the node it is first reached from by a breadth-first walk along associations and dependencies, started from all the other nodes in declaration order. So an association decides the row of a satellite, and only of a satellite: it never moves a node that has a hierarchical relationship. Chains of satellites run down a row per node; the walk breaks rings of them.
 
 Network simplex layering (as in Graphviz `dot`) was considered and deferred (see `docs/ideas.md`). It would also move a node that has a parent down to just above its children: with `A → X`, `X → C1`, `X → C2`, `A → B → D → C1`, `D → C2`, it puts X in row 2 instead of row 1. Such cases are rare in class diagrams, and it costs about ten times the code.
+
+## Amendment (2026-11-30): columns and rows sized to the nodes
+
+The layout took every node to be 160×100 on a grid of 240×170 cells, but a class is as wide as its longest member: in `manual-checks.guml` Product and Book are 347 px wide, Warehouse 337. Such nodes overlapped their neighbours, the canvas pushed them out of line, and lines were checked against boxes smaller than the ones drawn.
+
+- A node's size is estimated from the text it shows: its name, stereotype and members, set in a monospaced font, with padding measured from the running app and rounded up. It is never read from the canvas, so the layout still depends only on the source. For the layout a node is at least 160×100.
+- In a layered group the column assignment still works in whole columns. Only then does each column take the width of its widest node plus 80 px, and each row the height of its tallest node plus 70 px, never less than a cell. Nodes are centred across their column and top-aligned in their row, so a column of nodes no bigger than 160×100 comes out exactly as before. Line clearance measures lines against each node's estimated box. The unconnected grid sizes its columns and rows the same way.
+- An association group is spaced for its largest node, as if every cell were that big; past the point where two such nodes a cell apart diagonally could overlap, the cell grows evenly. Groups are packed in pixels, one empty cell apart as before.
+
+Brandes–Köpf coordinate assignment was considered and deferred (see `docs/ideas.md`). It gives every node its own x-coordinate, compacted by the real widths, and comes out about 20% narrower on `manual-checks.guml`, but it would replace the column assignment of the 2026-11-28 amendment and turn the rows ragged.
