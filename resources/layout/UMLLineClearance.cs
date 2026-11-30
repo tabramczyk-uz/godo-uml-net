@@ -31,11 +31,11 @@ public static class UMLLineClearance
 	private const long WorkBudget = 1_000_000;
 
 	/// <param name="rows">The ordered rows, which are reordered in place.</param>
-	/// <param name="assignColumns">Gives every node a column for the rows as they stand.</param>
-	/// <param name="layers">The row of every node and placeholder.</param>
+	/// <param name="assignColumns">Gives every item a column for the rows as they stand.</param>
+	/// <param name="layers">The row of every item and placeholder.</param>
 	/// <param name="lines">Every relationship as the two real nodes it joins.</param>
 	/// <param name="lineEnds">For each placeholder, the two nodes its line joins.</param>
-	/// <param name="nodeCount">How many of the numbers are real nodes.</param>
+	/// <param name="items">The items in the rows, and where their nodes sit in them.</param>
 	/// <returns>The columns for the rows as they are left.</returns>
 	public static int[] Improve(
 		List<List<int>> rows,
@@ -43,12 +43,12 @@ public static class UMLLineClearance
 		int[] layers,
 		List<(int A, int B)> lines,
 		List<(int Top, int Bottom)> lineEnds,
-		int nodeCount
+		UMLLayerItems items
 	)
 	{
 		int[] columns = assignColumns();
-		List<((int A, int B) Line, int Node)> blocked = FindBlocked(columns, layers, lines, nodeCount);
-		long evaluationCost = layers.Length + ((long)lines.Count * nodeCount);
+		List<((int A, int B) Line, int Node)> blocked = FindBlocked(columns, lines, items);
+		long evaluationCost = layers.Length + ((long)lines.Count * items.NodeCount);
 		long work = evaluationCost;
 
 		while (blocked.Count > 0 && work < WorkBudget)
@@ -57,10 +57,10 @@ public static class UMLLineClearance
 			int[] bestColumns = columns;
 			int bestCount = blocked.Count;
 
-			foreach (int node in Candidates(blocked, lineEnds, nodeCount))
+			foreach (int slot in Candidates(blocked, lineEnds, items))
 			{
-				List<int> row = rows[layers[node]];
-				int from = row.IndexOf(node);
+				List<int> row = rows[layers[slot]];
+				int from = row.IndexOf(slot);
 				for (int to = 0; to < row.Count && work < WorkBudget; to++)
 				{
 					if (to == from)
@@ -71,10 +71,10 @@ public static class UMLLineClearance
 					Move(row, from, to);
 					int[] candidate = assignColumns();
 					work += evaluationCost;
-					int count = CountBlocked(candidate, layers, lines, nodeCount, bestCount);
+					int count = CountBlocked(candidate, lines, items, bestCount);
 					if (count < bestCount)
 					{
-						best = (node, to);
+						best = (slot, to);
 						bestColumns = candidate;
 						bestCount = count;
 					}
@@ -91,33 +91,34 @@ public static class UMLLineClearance
 			List<int> bestRow = rows[layers[bestNode]];
 			Move(bestRow, bestRow.IndexOf(bestNode), bestTo);
 			columns = bestColumns;
-			blocked = FindBlocked(columns, layers, lines, nodeCount);
+			blocked = FindBlocked(columns, lines, items);
 		}
 
 		return columns;
 	}
 
 	/// <summary>
-	/// The nodes worth moving: those in the way of a blocked line, the line's
-	/// two ends, and its placeholders, in a fixed order.
+	/// The items and placeholders worth moving: the items of the node in the
+	/// way of a blocked line and of the line's two ends, and the line's
+	/// placeholders, in a fixed order.
 	/// </summary>
 	private static List<int> Candidates(
 		List<((int A, int B) Line, int Node)> blocked,
 		List<(int Top, int Bottom)> lineEnds,
-		int nodeCount
+		UMLLayerItems items
 	)
 	{
 		List<int> candidates = [];
 		foreach (((int a, int b), int node) in blocked)
 		{
-			candidates.Add(node);
-			candidates.Add(a);
-			candidates.Add(b);
+			candidates.Add(items.ItemOf(node));
+			candidates.Add(items.ItemOf(a));
+			candidates.Add(items.ItemOf(b));
 			for (int i = 0; i < lineEnds.Count; i++)
 			{
 				if (lineEnds[i] == (a, b) || lineEnds[i] == (b, a))
 				{
-					candidates.Add(nodeCount + i);
+					candidates.Add(items.ItemCount + i);
 				}
 			}
 		}
@@ -138,13 +139,12 @@ public static class UMLLineClearance
 	/// </summary>
 	private static List<((int A, int B) Line, int Node)> FindBlocked(
 		int[] columns,
-		int[] layers,
 		List<(int A, int B)> lines,
-		int nodeCount
+		UMLLayerItems items
 	)
 	{
 		List<((int A, int B), int)> blocked = [];
-		ScanBlocked(columns, layers, lines, nodeCount, (line, node) => blocked.Add((line, node)), int.MaxValue);
+		ScanBlocked(columns, lines, items, (line, node) => blocked.Add((line, node)), int.MaxValue);
 		return blocked;
 	}
 
@@ -155,32 +155,29 @@ public static class UMLLineClearance
 	/// </summary>
 	private static int CountBlocked(
 		int[] columns,
-		int[] layers,
 		List<(int A, int B)> lines,
-		int nodeCount,
+		UMLLayerItems items,
 		int limit
 	)
 	{
-		return ScanBlocked(columns, layers, lines, nodeCount, (_, _) => { }, limit);
+		return ScanBlocked(columns, lines, items, (_, _) => { }, limit);
 	}
 
 	private static int ScanBlocked(
 		int[] columns,
-		int[] layers,
 		List<(int A, int B)> lines,
-		int nodeCount,
+		UMLLayerItems items,
 		Action<(int A, int B), int> found,
 		int limit
 	)
 	{
 		Vector2 size = UMLAutoLayout.EstimatedNodeSize;
+		var spacing = new Vector2(UMLAutoLayout.ColumnSpacing, UMLAutoLayout.RowSpacing);
+		int nodeCount = items.NodeCount;
 		var boxes = new Rect2[nodeCount];
 		for (int node = 0; node < nodeCount; node++)
 		{
-			boxes[node] = new Rect2(
-				new Vector2(columns[node] * UMLAutoLayout.ColumnSpacing, layers[node] * UMLAutoLayout.RowSpacing),
-				size
-			);
+			boxes[node] = new Rect2((Vector2)items.CellOf(node, columns) * spacing, size);
 		}
 
 		int count = 0;

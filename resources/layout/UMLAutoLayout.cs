@@ -347,51 +347,82 @@ public static class UMLAutoLayout
 
 	/// <summary>
 	/// The layered layout of <paramref name="nodes"/>: rows decided by the
-	/// hierarchical relationships, each row ordered by all of them.
+	/// hierarchical relationships, each row ordered by all of them. The rows
+	/// hold items (<see cref="UMLLayerItems"/>), and every step up to the
+	/// columns works on those; the nodes get their cells from them at the end.
 	/// </summary>
 	private static Block LayOutLayered(List<UMLNode> nodes, List<UMLRelationship> relationships)
 	{
 		Dictionary<UMLNode, int> indices = IndexNodes(nodes);
 		(List<(int From, int To)> hierarchy, List<(int From, int To)> pulls) = BuildEdges(relationships, indices);
-		List<(int From, int To)> edges = BreakCycles(nodes.Count, hierarchy);
-		int[] layers = AssignLayers(nodes.Count, edges);
+		UMLLayerItems items = UMLLayerItems.Single(nodes.Count);
+		List<(int From, int To)> itemEdges = BreakCycles(items.ItemCount, BetweenItems(hierarchy, items));
+		int[] layers = AssignLayers(items.ItemCount, itemEdges);
+		items.SetLayers(layers);
 
-		// Associations and dependencies leave the rows alone, but once the rows
-		// are known, one between different rows runs down like any other line,
-		// and needs placeholders if it skips rows. One within a row stays a pull.
-		List<(int From, int To)> sameRow = pulls
-			.Where(pull => layers[pull.From] == layers[pull.To])
+		// Once the rows are known, every relationship between items of
+		// different rows runs down like a hierarchical one, and needs
+		// placeholders if it skips rows, associations and dependencies
+		// included, though they never decided the rows. One within a row is a
+		// join, whose two ends the ordering tries to make neighbours.
+		List<(int Top, int Bottom)> downwards = [];
+		List<(int A, int B)> alongRows = [];
+		foreach ((int a, int b) in hierarchy.Concat(pulls))
+		{
+			if (items.ItemOf(a) == items.ItemOf(b))
+			{
+				continue;
+			}
+
+			if (items.LayerOf(a) == items.LayerOf(b))
+			{
+				alongRows.Add((a, b));
+			}
+			else
+			{
+				downwards.Add(items.LayerOf(a) < items.LayerOf(b) ? (a, b) : (b, a));
+			}
+		}
+
+		List<(int From, int To)> sameRow = BetweenItems(alongRows, items);
+		List<(int A, int B)> lines = [.. downwards, .. alongRows, .. WithinItems(hierarchy.Concat(pulls), items)];
+		(
+			List<(int From, int To, int FromOffset, int ToOffset)> edges,
+			int[] slotLayers,
+			List<(int Top, int Bottom)> lineEnds
+		) = SplitLongEdges(downwards, items, layers);
+		List<(int From, int To)> slotEdges = edges.Select(edge => (edge.From, edge.To)).ToList();
+		List<List<int>> rows = GroupIntoRows(slotLayers.Length, slotLayers);
+
+		OrderRows(rows, [.. slotEdges, .. sameRow], slotLayers);
+		GatherSameRowNeighbours(rows, sameRow, slotEdges, slotLayers, items.ItemCount);
+		var assignment = new UMLColumnAssignment(rows, edges, slotLayers, lineEnds, items);
+		int[] columns = UMLLineClearance.Improve(rows, assignment.Assign, slotLayers, lines, lineEnds, items);
+		return PlaceRows(nodes, columns, items);
+	}
+
+	/// <summary>
+	/// <paramref name="edges"/> between nodes as edges between their items,
+	/// leaving out those within one item.
+	/// </summary>
+	private static List<(int From, int To)> BetweenItems(IEnumerable<(int From, int To)> edges, UMLLayerItems items)
+	{
+		return edges
+			.Where(edge => items.ItemOf(edge.From) != items.ItemOf(edge.To))
+			.Select(edge => (items.ItemOf(edge.From), items.ItemOf(edge.To)))
 			.ToList();
-		List<(int From, int To)> downwards = pulls
-			.Where(pull => layers[pull.From] != layers[pull.To])
-			.Select(pull => layers[pull.From] < layers[pull.To] ? pull : (pull.To, pull.From))
+	}
+
+	/// <summary>
+	/// The relationships between two nodes of one item. The item places those
+	/// nodes itself, but their lines must still run clear of the others.
+	/// </summary>
+	private static List<(int A, int B)> WithinItems(IEnumerable<(int From, int To)> edges, UMLLayerItems items)
+	{
+		return edges
+			.Where(edge => items.ItemOf(edge.From) == items.ItemOf(edge.To))
+			.Select(edge => (edge.From, edge.To))
 			.ToList();
-
-		List<(int A, int B)> lines = [.. edges, .. downwards, .. sameRow];
-		(edges, layers, List<(int Top, int Bottom)> lineEnds) = SplitLongEdges(
-			[.. edges, .. downwards],
-			layers
-		);
-		List<List<int>> rows = GroupIntoRows(layers.Length, layers);
-
-		OrderRows(rows, [.. edges, .. sameRow], layers);
-		GatherSameRowNeighbours(rows, sameRow, edges, layers, nodes.Count);
-		var assignment = new UMLColumnAssignment(
-			rows,
-			[.. edges, .. sameRow],
-			layers,
-			lineEnds,
-			nodes.Count
-		);
-		int[] columns = UMLLineClearance.Improve(
-			rows,
-			assignment.Assign,
-			layers,
-			lines,
-			lineEnds,
-			nodes.Count
-		);
-		return PlaceRows(nodes, columns, layers);
 	}
 
 	/// <summary>
@@ -664,39 +695,45 @@ public static class UMLAutoLayout
 	}
 
 	/// <summary>
-	/// Breaks every edge that skips rows into a chain through a placeholder in
-	/// each row it crosses. Lines are drawn straight, so an edge from row 0 to
-	/// row 2 would otherwise run through whatever sits below its upper end in
-	/// row 1; the placeholder takes a cell there, and
+	/// Turns the <paramref name="lines"/> between nodes, each running down from
+	/// its first node to its second, into edges between the items in the rows,
+	/// breaking every line that skips rows into a chain through a placeholder
+	/// in each row it crosses. Lines are drawn straight, so a line from row 0
+	/// to row 2 would otherwise run through whatever sits below its upper end
+	/// in row 1; the placeholder takes a cell there, and
 	/// <see cref="UMLColumnAssignment"/> puts that cell where the line crosses
-	/// the row. Placeholders are numbered on from the real nodes, and the
-	/// returned layers cover them too. They are ordered like nodes but never
-	/// placed. <c>LineEnds</c> holds, for each placeholder in the same order,
-	/// the two nodes its line runs between, the upper one first.
+	/// the row. Placeholders are numbered on from the items, and the returned
+	/// layers cover them too. They are ordered like items but never placed.
+	/// Each edge carries the columns of its two ends within their items, the
+	/// offsets of the nodes the line really ends at; a placeholder's is 0.
+	/// <c>LineEnds</c> holds, for each placeholder in the same order, the two
+	/// nodes its line runs between, the upper one first.
 	/// </summary>
 	private static (
-		List<(int From, int To)> Edges,
+		List<(int From, int To, int FromOffset, int ToOffset)> Edges,
 		int[] Layers,
 		List<(int Top, int Bottom)> LineEnds
-	) SplitLongEdges(List<(int From, int To)> edges, int[] layers)
+	) SplitLongEdges(List<(int Top, int Bottom)> lines, UMLLayerItems items, int[] layers)
 	{
 		List<int> allLayers = [.. layers];
-		List<(int From, int To)> split = [];
+		List<(int From, int To, int FromOffset, int ToOffset)> split = [];
 		List<(int Top, int Bottom)> lineEnds = [];
 
-		foreach ((int from, int to) in edges)
+		foreach ((int top, int bottom) in lines)
 		{
-			int previous = from;
-			for (int layer = layers[from] + 1; layer < layers[to]; layer++)
+			int previous = items.ItemOf(top);
+			int previousOffset = items.OffsetOf(top).X;
+			for (int layer = items.LayerOf(top) + 1; layer < items.LayerOf(bottom); layer++)
 			{
 				int placeholder = allLayers.Count;
 				allLayers.Add(layer);
-				lineEnds.Add((from, to));
-				split.Add((previous, placeholder));
+				lineEnds.Add((top, bottom));
+				split.Add((previous, placeholder, previousOffset, 0));
 				previous = placeholder;
+				previousOffset = 0;
 			}
 
-			split.Add((previous, to));
+			split.Add((previous, items.ItemOf(bottom), previousOffset, items.OffsetOf(bottom).X));
 		}
 
 		return (split, allLayers.ToArray(), lineEnds);
@@ -963,20 +1000,26 @@ public static class UMLAutoLayout
 	}
 
 	/// <summary>
-	/// Turns the columns from <see cref="UMLColumnAssignment"/> into a block, one
-	/// row per layer. Placeholders count towards the block's width, since the
-	/// cells they keep free belong to it, but are not placed.
+	/// Turns the columns from <see cref="UMLColumnAssignment"/> into a block,
+	/// each node on its cell within its item. Placeholders count towards the
+	/// block's width, since the cells they keep free belong to it, but are not
+	/// placed.
 	/// </summary>
-	private static Block PlaceRows(List<UMLNode> nodes, int[] columns, int[] layers)
+	private static Block PlaceRows(List<UMLNode> nodes, int[] columns, UMLLayerItems items)
 	{
 		var offsets = new Dictionary<UMLNode, Vector2>(nodes.Count);
+		var spacing = new Vector2(ColumnSpacing, RowSpacing);
 		for (int node = 0; node < nodes.Count; node++)
 		{
-			offsets[nodes[node]] = new Vector2(columns[node] * ColumnSpacing, layers[node] * RowSpacing);
+			offsets[nodes[node]] = (Vector2)items.CellOf(node, columns) * spacing;
 		}
 
-		int width = columns.Length == 0 ? 0 : columns.Max() + 1;
-		int height = layers.Length == 0 ? 0 : layers.Max() + 1;
-		return new Block(offsets, width, height);
+		int width = 0;
+		for (int slot = 0; slot < columns.Length; slot++)
+		{
+			width = Mathf.Max(width, columns[slot] + items.WidthOf(slot));
+		}
+
+		return new Block(offsets, width, items.Height);
 	}
 }
