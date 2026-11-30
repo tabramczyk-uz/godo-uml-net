@@ -25,6 +25,13 @@ using Godot;
 /// In an association group nothing belongs above anything else, so it is laid
 /// out radially around its most connected node instead
 /// (<see cref="UMLRadialLayout"/>).
+///
+/// Everything is worked out on a grid of whole cells and only then turned
+/// into pixels, with room for each node's size as estimated from the text it
+/// shows (<see cref="UMLNodeSize"/>): the columns and rows of a layered
+/// group and of the unconnected grid take the size of their largest node
+/// (<see cref="UMLCellGrid"/>), and an association group is spaced for its
+/// largest node.
 /// </summary>
 public static class UMLAutoLayout
 {
