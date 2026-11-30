@@ -636,6 +636,47 @@ public class UMLAutoLayoutTests
 		"PlaceOrder ..> Order",
 	];
 
+	/// <summary>
+	/// <see cref="ManualChecks"/> with each node's members, as in
+	/// <c>manual-checks.guml</c>: Product and Book are about 350 px wide,
+	/// Warehouse 340 and Order 210.
+	/// </summary>
+	private static readonly string[] ManualChecksWithMembers =
+	[
+		"abstract Product",
+		"\t# name: String",
+		"\t# price: Decimal",
+		"\t+ total(quantity: Integer): Decimal",
+		"class Book",
+		"\t- isbn: String",
+		"\t+ total(quantity: Integer): Decimal",
+		"class Ebook",
+		"\t- fileSize: Integer",
+		"\t+ download(): void",
+		"interface Shippable",
+		"\t+ weight(): Decimal",
+		"enum OrderStatus",
+		"\tNEW",
+		"\tPAID",
+		"\tSHIPPED",
+		"class Order",
+		"\t- status: OrderStatus",
+		"\t+ submit(): void",
+		"class OrderLine",
+		"\t~ quantity: Integer",
+		"class Customer",
+		"\t+ email: String",
+		"class Address",
+		"\t+ city: String",
+		"node PaymentGateway",
+		"actor Shopper",
+		"usecase PlaceOrder",
+		"usecase TrackParcel",
+		"class Warehouse",
+		"\t+ stock(product: Product): Integer",
+		.. ManualChecks.Skip(14),
+	];
+
 	[Fact]
 	public void PlacesTheNodesOfTheManualCheckDiagramNearWhatTheyJoin()
 	{
@@ -980,6 +1021,42 @@ public class UMLAutoLayoutTests
 		Assert.All(
 			new[] { "Loose1", "Loose2", "Loose3" },
 			name => Assert.True(diagram.FindNode(name).Position.Value.Y > lowestInAGroup)
+		);
+	}
+
+	[Fact]
+	public void KeepsTheNodesOfTheManualCheckDiagramWithTheirMembersApart()
+	{
+		UMLDiagram diagram = Build(ManualChecksWithMembers);
+
+		AssertApart(diagram);
+		AssertLinesClear(diagram, LinesOf(diagram));
+		Assert.Equal(
+			diagram.Nodes.Select(node => node.Position),
+			Build(ManualChecksWithMembers).Nodes.Select(node => node.Position)
+		);
+	}
+
+	[Theory]
+	[InlineData("Product")]
+	[InlineData("Warehouse")]
+	[InlineData("Shopper")]
+	public void PinningAWideNodeLeavesTheOthersInPlace(string pinned)
+	{
+		string declaration = ManualChecksWithMembers.First(line => line.EndsWith($" {pinned}"));
+		UMLDiagram before = Open(string.Join("\n", ManualChecksWithMembers));
+		UMLDiagram after = Open(
+			string.Join(
+				"\n",
+				ManualChecksWithMembers.Select(line =>
+					line == declaration ? $"{line}\n\tposition: [3000, 3000]" : line
+				)
+			)
+		);
+
+		Assert.All(
+			before.Nodes.Where(node => node.Name != pinned),
+			node => Assert.Equal(node.Position, PositionOf(after, node.Name))
 		);
 	}
 
