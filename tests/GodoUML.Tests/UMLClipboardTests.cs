@@ -20,7 +20,7 @@ public class UMLClipboardTests
 		+ "Customer --> Order\nOrder *-- Item\n";
 
 	[Fact]
-	public void CopiesTheNodesWithTheirMembersAndTheRelationshipsBetweenThem()
+	public void Copy_SelectedNodes_CopiesMembersAndRelationshipsBetweenThem()
 	{
 		UMLDiagram diagram = Parse(Shop);
 
@@ -35,7 +35,7 @@ public class UMLClipboardTests
 	private static readonly Vector2 Step = new(24, 24);
 
 	[Fact]
-	public void PastesIntoAnotherDiagramUnderTheSameNamesAndWhereTheyWere()
+	public void TryPaste_AnotherDiagram_KeepsNamesAndPositions()
 	{
 		UMLDiagram source = Parse(Shop);
 		string copied = UMLClipboard.Copy(source, [source.FindNode("Customer"), source.FindNode("Order")]);
@@ -51,7 +51,7 @@ public class UMLClipboardTests
 	}
 
 	[Fact]
-	public void StepsEachPasteClearOfTheNodesAlreadyThere()
+	public void TryPaste_RepeatedPaste_StepsEachPasteClearOfExistingNodes()
 	{
 		string target = Shop;
 		UMLDiagram source = Parse(Shop);
@@ -68,7 +68,7 @@ public class UMLClipboardTests
 	}
 
 	[Fact]
-	public void NumbersPastedNamesOnAndKeepsTheirRelationships()
+	public void TryPaste_NameClash_NumbersNamesOnAndKeepsRelationships()
 	{
 		UMLDiagram diagram = Parse(Shop + "class Order2\n");
 		string copied = UMLClipboard.Copy(diagram, [diagram.FindNode("Customer"), diagram.FindNode("Order")]);
@@ -85,7 +85,7 @@ public class UMLClipboardTests
 	}
 
 	[Fact]
-	public void NumbersOnFromTheStemOfANumberedName()
+	public void TryPaste_NumberedName_NumbersOnFromStem()
 	{
 		UMLDiagram diagram = Parse("class Order2");
 
@@ -95,7 +95,7 @@ public class UMLClipboardTests
 	}
 
 	[Fact]
-	public void KeepsPastedNodesWithoutAPositionClearOfTheOnesWithOne()
+	public void TryPaste_NodesWithAndWithoutPosition_KeepsThemApart()
 	{
 		Assert.True(
 			UMLClipboard.TryPaste("class A\nclass B\n\tposition: [60, 60]", new UMLDiagram(), Vector2.Zero, out string code, out _)
@@ -117,7 +117,7 @@ public class UMLClipboardTests
 		+ "\t+ g: String\n\t+ h: String\n\t+ i: String\n\t+ j: String";
 
 	[Fact]
-	public void KeepsBigPastedNodesApartByTheirEstimatedSize()
+	public void TryPaste_BigNodes_KeepsThemApartByEstimatedSize()
 	{
 		Assert.True(
 			UMLClipboard.TryPaste(
@@ -136,7 +136,7 @@ public class UMLClipboardTests
 	}
 
 	[Fact]
-	public void LaysOutPastedNodesThatHaveNoPosition()
+	public void TryPaste_NodesWithoutPosition_LaysThemOut()
 	{
 		Assert.True(UMLClipboard.TryPaste("class A\nclass B\nA --> B", new UMLDiagram(), new Vector2(5, 5), out string code, out _));
 
@@ -153,7 +153,7 @@ public class UMLClipboardTests
 	[InlineData("just some words")]
 	[InlineData("A --> B")]
 	[InlineData("// only a comment")]
-	public void RefusesTextThatIsNotNodes(string text)
+	public void TryPaste_TextWithoutNodes_ReturnsFalse(string text)
 	{
 		Assert.False(UMLClipboard.TryPaste(text, new UMLDiagram(), Vector2.Zero, out _, out _));
 	}
@@ -162,7 +162,7 @@ public class UMLClipboardTests
 	[InlineData("", "class A\n", "class A\n")]
 	[InlineData("class X\n", "class A\n", "class X\n\nclass A\n")]
 	[InlineData("class X", "class A\n", "class X\n\nclass A\n")]
-	public void AppendsABlockSetOffByABlankLine(string code, string block, string expected)
+	public void AppendBlock_Code_SetsBlockOffByBlankLine(string code, string block, string expected)
 	{
 		Assert.Equal(expected, UMLCodeWriter.AppendBlock(code, block));
 	}
