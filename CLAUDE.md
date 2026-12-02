@@ -182,7 +182,7 @@ Add tests for anything in the plain-C# layer.
 - Keep the model, DSL, layout and PlantUML code (`resources/`) free of engine calls beyond Godot value types like `Vector2`/`Rect2`, so the tests can run it without Godot (`UMLGeometry` exists for this reason).
 - Regexes use `[GeneratedRegex]` on `static partial` methods in `UMLSyntax` (or `PlantUMLImporter`/`PlantUMLSyntax` for PlantUML) — add new patterns there rather than inline.
 - Input action names (`Drag`, `AltDrag`, `ZoomMode`, `ZoomIn`/`Out`, `Scroll*`, `Submit`, `Cancel`, `Delete`) are defined in `project.godot`; the canvas also uses Godot's built-in `ui_undo`, `ui_redo`, `ui_copy`, `ui_paste`, `ui_text_select_all`.
-- Indentation is tabs in most files, but `EditPopup.cs`, `UMLNodeContainer.cs` and parts of `VisualEditor.cs` use spaces — match the file you are editing.
+- Indentation is tabs (CSharpier, `.csharpierrc.yaml`), except `UMLAttribute.cs`, which still uses spaces — match the file you are editing.
 
 ## Migration state
 
