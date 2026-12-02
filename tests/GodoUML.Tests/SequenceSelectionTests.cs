@@ -12,7 +12,7 @@ public class SequenceSelectionTests
 	}
 
 	[Fact]
-	public void SelectsOneThingAtATime()
+	public void SelectMessage_ParticipantSelected_ReplacesParticipant()
 	{
 		SequenceDiagram diagram = Parse("participant A\nparticipant B\nA -> B\n");
 		SequenceSelection selection = new();
@@ -25,7 +25,7 @@ public class SequenceSelectionTests
 	}
 
 	[Fact]
-	public void KeepsAParticipantAcrossAReparse()
+	public void Update_ParticipantStillDeclared_KeepsIt()
 	{
 		SequenceSelection selection = new();
 		selection.SelectParticipant(Parse("participant A\nparticipant B\n").Participants[1]);
@@ -37,7 +37,7 @@ public class SequenceSelectionTests
 	}
 
 	[Fact]
-	public void DropsAParticipantThatIsGone()
+	public void Update_ParticipantRemoved_ClearsSelection()
 	{
 		SequenceSelection selection = new();
 		selection.SelectParticipant(Parse("participant A\nparticipant B\n").Participants[1]);
@@ -49,7 +49,7 @@ public class SequenceSelectionTests
 	}
 
 	[Fact]
-	public void FollowsAMessageWhenAnotherIsInsertedAboveIt()
+	public void Update_MessageInsertedAbove_FollowsSelectedMessage()
 	{
 		SequenceSelection selection = new();
 		selection.SelectMessage(Parse("participant A\nparticipant B\nA -> B : x\nB --> A\n"), 1);
@@ -61,7 +61,7 @@ public class SequenceSelectionTests
 	}
 
 	[Fact]
-	public void TellsMessagesWrittenAlikeApartByTheirOrder()
+	public void SelectMessage_IdenticalMessages_KeepsChosenIndex()
 	{
 		SequenceDiagram diagram = Parse("participant A\nparticipant B\nA ->> B\nB ->> A\nA ->> B\n");
 		SequenceSelection selection = new();
@@ -72,7 +72,7 @@ public class SequenceSelectionTests
 	}
 
 	[Fact]
-	public void SelectsAMessageByItsIndexAfterTheEdit()
+	public void SelectMessageAfterEdit_ReParses_SelectsMessageAtIndexThenFollowsIt()
 	{
 		SequenceSelection selection = new();
 		selection.SelectMessageAfterEdit(0);
@@ -88,7 +88,7 @@ public class SequenceSelectionTests
 	}
 
 	[Fact]
-	public void DropsAMessageThatIsGone()
+	public void Update_MessageRemoved_ClearsSelection()
 	{
 		SequenceSelection selection = new();
 		selection.SelectMessage(Parse("participant A\nparticipant B\nA -> B\n"), 0);
@@ -100,7 +100,7 @@ public class SequenceSelectionTests
 	}
 
 	[Fact]
-	public void ClearingSaysWhetherAnythingWasSelected()
+	public void Clear_ReturnsWhetherAnythingWasSelected()
 	{
 		SequenceSelection selection = new();
 		Assert.False(selection.Clear());

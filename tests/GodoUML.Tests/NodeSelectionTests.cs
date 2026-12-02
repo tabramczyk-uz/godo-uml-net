@@ -17,7 +17,7 @@ public class NodeSelectionTests
 	private static readonly UMLNode Item = Shop.FindNode("Item");
 
 	[Fact]
-	public void PressingANodeSelectsItAlone()
+	public void Press_UnselectedNodeWithoutShift_SelectsOnlyThatNode()
 	{
 		NodeSelection selection = new();
 		selection.Add(Customer);
@@ -29,7 +29,7 @@ public class NodeSelectionTests
 	}
 
 	[Fact]
-	public void PressingWithShiftAddsToTheSelection()
+	public void Press_ShiftHeld_AddsNodeToSelection()
 	{
 		NodeSelection selection = new();
 		selection.Add(Customer);
@@ -41,7 +41,7 @@ public class NodeSelectionTests
 	}
 
 	[Fact]
-	public void PressingASelectedNodeKeepsTheSelection()
+	public void Press_SelectedNode_KeepsSelection()
 	{
 		NodeSelection selection = new();
 		selection.Add(Customer);
@@ -54,7 +54,7 @@ public class NodeSelectionTests
 	}
 
 	[Fact]
-	public void OutlivesAReParse()
+	public void Contains_SameNodeAfterReParse_ReturnsTrue()
 	{
 		NodeSelection selection = new();
 		selection.Add(Order);
@@ -66,7 +66,7 @@ public class NodeSelectionTests
 	}
 
 	[Fact]
-	public void DropsNodesTheNewDiagramNoLongerHas()
+	public void RemoveMissing_NodeAbsentFromNewDiagram_DropsIt()
 	{
 		NodeSelection selection = new();
 		selection.Add(Customer);
@@ -80,7 +80,7 @@ public class NodeSelectionTests
 	}
 
 	[Fact]
-	public void ReplacingSelectsExactlyTheNamedNodes()
+	public void Replace_Names_SelectsExactlyNamedNodes()
 	{
 		NodeSelection selection = new();
 		selection.Add(Customer);
@@ -93,7 +93,7 @@ public class NodeSelectionTests
 	}
 
 	[Fact]
-	public void ClearingReportsWhetherAnythingWasSelected()
+	public void Clear_ReturnsWhetherAnythingWasSelected()
 	{
 		NodeSelection selection = new();
 		Assert.False(selection.Clear());
