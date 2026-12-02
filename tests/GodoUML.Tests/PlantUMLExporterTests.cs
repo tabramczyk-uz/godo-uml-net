@@ -12,7 +12,7 @@ public class PlantUMLExporterTests
 	}
 
 	[Fact]
-	public void WrapsTheDiagramInStartAndEndMarkers()
+	public void Export_Diagram_WrapsItInStartAndEndMarkers()
 	{
 		string plantUml = PlantUMLExporter.Export(Parse("class Foo"), includePositions: false);
 
@@ -21,7 +21,7 @@ public class PlantUMLExporterTests
 	}
 
 	[Fact]
-	public void WritesEveryNodeTypeWithItsPlantUmlKeyword()
+	public void Export_EveryNodeType_WritesItsPlantUMLKeyword()
 	{
 		string plantUml = PlantUMLExporter.Export(
 			Parse("node A\nclass B\ninterface C\nabstract D\nenum E\nusecase F\nactor G"),
@@ -38,7 +38,7 @@ public class PlantUMLExporterTests
 	}
 
 	[Fact]
-	public void WritesMembersInsideABlock()
+	public void Export_ClassWithMembers_WritesMembersInsideBlock()
 	{
 		string plantUml = PlantUMLExporter.Export(
 			Parse("class Account\n\t- balance: Decimal\n\t+ deposit(amount: Decimal): void"),
@@ -52,7 +52,7 @@ public class PlantUMLExporterTests
 	}
 
 	[Fact]
-	public void LeavesOutTheBlockWhenThereAreNoMembers()
+	public void Export_ClassWithoutMembers_LeavesOutBlock()
 	{
 		string plantUml = PlantUMLExporter.Export(Parse("class Empty"), includePositions: false);
 
@@ -69,7 +69,7 @@ public class PlantUMLExporterTests
 	[InlineData("A *-- B", "A *-- B")]
 	[InlineData("A --o B", "A --o B")]
 	[InlineData("A <.. B", "A <.. B")]
-	public void WritesTheArrowThatMatchesTheRelationship(string line, string expected)
+	public void Export_Relationship_WritesMatchingArrow(string line, string expected)
 	{
 		string plantUml = PlantUMLExporter.Export(
 			Parse($"class A\nclass B\n{line}"),
@@ -80,7 +80,7 @@ public class PlantUMLExporterTests
 	}
 
 	[Fact]
-	public void WritesMultiplicitiesAndLabels()
+	public void Export_MultiplicitiesAndLabel_WritesThem()
 	{
 		string plantUml = PlantUMLExporter.Export(
 			Parse("class A\nclass B\nA \"1\" *-- \"0..*\" B : contains"),
@@ -91,7 +91,7 @@ public class PlantUMLExporterTests
 	}
 
 	[Fact]
-	public void WritesPositionsAsPlantUmlComments()
+	public void Export_Positions_WritesThemAsPlantUMLComments()
 	{
 		string plantUml = PlantUMLExporter.Export(Parse("class Foo\n\tposition: [12, 34]"));
 

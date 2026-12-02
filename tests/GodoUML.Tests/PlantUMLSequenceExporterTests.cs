@@ -12,7 +12,7 @@ public class PlantUMLSequenceExporterTests
 	}
 
 	[Fact]
-	public void WritesTheParticipantsAndThenTheMessages()
+	public void Export_ParticipantsAndMessages_WritesParticipantsThenMessages()
 	{
 		string plantUml = PlantUMLSequenceExporter.Export(
 			Parse(
@@ -49,7 +49,7 @@ public class PlantUMLSequenceExporterTests
 	}
 
 	[Fact]
-	public void LeavesOutTheGapWhenThereAreNoMessages()
+	public void Export_NoMessages_LeavesOutGap()
 	{
 		Assert.Equal(
 			"@startuml\n\nparticipant Shop\n\n@enduml\n",
@@ -58,7 +58,7 @@ public class PlantUMLSequenceExporterTests
 	}
 
 	[Fact]
-	public void ExportsAnEmptyDiagramAsJustTheMarkers()
+	public void Export_EmptyDiagram_WritesOnlyMarkers()
 	{
 		Assert.Equal("@startuml\n\n\n@enduml\n", PlantUMLSequenceExporter.Export(new SequenceDiagram()));
 	}
