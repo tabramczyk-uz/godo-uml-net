@@ -21,7 +21,7 @@ public class UMLNodeSizeTests
 	private static Vector2 Estimate(params string[] lines) => UMLNodeSize.Estimate(Node(lines));
 
 	[Fact]
-	public void WidensAClassForALongerMember()
+	public void Estimate_LongerMember_IsWider()
 	{
 		Vector2 shorter = Estimate("class C", "\t+ name: String");
 		Vector2 longer = Estimate("class C", "\t+ fullPostalAddress: String");
@@ -31,13 +31,13 @@ public class UMLNodeSizeTests
 	}
 
 	[Fact]
-	public void WidensAClassForALongerName()
+	public void Estimate_LongerName_IsWider()
 	{
 		Assert.True(Estimate("class AVeryLongClassNameIndeed").X > Estimate("class Short").X);
 	}
 
 	[Fact]
-	public void MakesAClassTallerForEachMember()
+	public void Estimate_MoreMembers_IsOneLineTallerPerMember()
 	{
 		Vector2 one = Estimate("class C", "\t+ a: String");
 		Vector2 three = Estimate("class C", "\t+ a: String", "\t+ b: String", "\t+ c(): void");
@@ -47,20 +47,20 @@ public class UMLNodeSizeTests
 	}
 
 	[Fact]
-	public void AddsALineForAStereotype()
+	public void Estimate_Stereotype_AddsLine()
 	{
 		Assert.Equal(Estimate("class C").Y + UMLNodeSize.LineHeight, Estimate("interface C").Y);
 	}
 
 	[Fact]
-	public void WidensAStereotypedClassifierToItsStereotype()
+	public void Estimate_StereotypeLongerThanName_WidensToStereotype()
 	{
 		// «enumeration» is longer than the name.
 		Assert.True(Estimate("enum E").X > Estimate("class E").X);
 	}
 
 	[Fact]
-	public void CountsEnumLiteralsAsLinesAndLeavesOutTheEmptyOperationCompartment()
+	public void Estimate_EnumLiterals_CountsLinesAndLeavesOutEmptyOperationCompartment()
 	{
 		Vector2 literals = Estimate("enum E", "\tRED", "\tGREEN");
 		Vector2 withOperation = Estimate("enum E", "\tRED", "\tGREEN", "\t+ next(): E");
@@ -70,7 +70,7 @@ public class UMLNodeSizeTests
 	}
 
 	[Fact]
-	public void SizesAUseCaseAndAnActorByTheirName()
+	public void Estimate_UseCaseOrActor_SizesByName()
 	{
 		Assert.True(Estimate("usecase AVeryLongUseCaseName").X > Estimate("usecase U").X);
 		Assert.True(Estimate("actor AVeryLongActorName").X > Estimate("actor A").X);
@@ -78,7 +78,7 @@ public class UMLNodeSizeTests
 	}
 
 	[Fact]
-	public void NeverGoesBelowTheLayoutMinimumForTheLayout()
+	public void ForLayout_NeverGoesBelowLayoutMinimum()
 	{
 		Assert.True(Estimate("class A").X < UMLNodeSize.LayoutMinimum.X);
 		Assert.Equal(UMLNodeSize.LayoutMinimum, UMLNodeSize.ForLayout(Node("class A")));
@@ -126,7 +126,7 @@ public class UMLNodeSizeTests
 	[InlineData("node NNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", 308, 56)]
 	[InlineData("usecase UUUUUUUUUUUUUUUUUUUUUUUUUUUUUU", 340, 56)]
 	[InlineData("actor XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", 304, 106)]
-	public void IsNeverSmallerThanTheRealContainerAndOnlyALittleLarger(string source, float width, float height)
+	public void Estimate_MeasuredContainer_IsNeverSmallerAndOnlySlightlyLarger(string source, float width, float height)
 	{
 		Vector2 estimate = Estimate(source.Split('|'));
 
