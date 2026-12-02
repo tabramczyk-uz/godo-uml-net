@@ -52,7 +52,7 @@ GODOT="/c/Users/Nikodem/Desktop/Godot/Godot_v4.7.1-stable_mono_win64/Godot_v4.7.
 
 ## The DSL
 
-The parser (`resources/dsl/UMLParser.cs`) and every regex/keyword table (`resources/dsl/UMLSyntax.cs`) define a line-based language:
+The class diagram language is defined by the parser (`resources/dsl/UMLParser.cs`) and every regex/keyword table (`resources/dsl/UMLSyntax.cs`), line by line:
 
 ```
 abstract Shape             // level 0: <type> <Name>
@@ -71,6 +71,21 @@ Circle "1" o-- "0..*" Shape : groups   // level 0: relationship
 - Relationship operators are head decoration + body (`-`/`--` solid, `.`/`..` dashed) + tail decoration, decorations being `<|`/`|>` (triangle), `<`/`>` (arrow), `o` (hollow diamond), `*` (filled diamond). `UMLSyntax.TryGetRelationship` maps them to a `UMLRelationshipType` (association, dependency, aggregation, composition, generalization, realization) plus a `UMLRelationshipDirection`; `GetOperator` is its inverse. Optional quoted multiplicities sit beside each end and `: label` follows.
 - `//` runs to end of line. Comments are stripped before parsing and preserved across rewrites.
 - Parsing stops at the **first** error and returns `UMLParseResult.Failure(message, lineNumber)`. Duplicate node names, duplicate properties on one node, members on a non-classifier, and relationships naming an undeclared node are all errors.
+
+**Diagram header.** The first line that isn't blank or only a comment may be `diagram class` or `diagram sequence` (`UMLDiagramHeader`, one keyword per `UMLDiagramKind`). No header means a class diagram, so the language above is unchanged; an unknown kind is an error on that line. Each kind's parser gets the code with the header line blanked (`RemoveFrom`), so line numbers stay the editor's.
+
+**Sequence diagrams** (`resources/sequence/`: `SequenceParser`, `SequenceSyntax`) have their own grammar, sharing only the lexical rules above (comments, tabs, identifiers):
+
+```
+diagram sequence
+actor User                 // participant declarations: `participant` or `actor`
+participant Shop
+User -> Shop : order       // synchronous; `->>` asynchronous; `-->` reply
+Shop --> User : receipt    // `: label` optional; `Shop -> Shop` is a self-message
+```
+
+- An indented line is an error. A participant must be declared before a message uses it; message order is source order, and the order of the lines is the whole layout (no `position:`).
+- Activations are derived from the messages (`SequenceActivations`), never written: a synchronous call opens one on the receiver, the next reply from it to the caller closes it, they nest, an unanswered call runs to the end, and a reply with no open call changes nothing. None of these is an error.
 
 ## Architecture: the code ⇄ visual round trip
 
