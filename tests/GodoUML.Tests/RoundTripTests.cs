@@ -99,7 +99,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void GeneratedCodeParsesBackIntoTheSameDiagram()
+	public void GenerateThenParse_ClassDiagram_ReturnsSameDiagram()
 	{
 		UMLDiagram original = Parse(ClassDiagram);
 
@@ -109,7 +109,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void GeneratingIsStableAfterTheFirstPass()
+	public void Generate_ClassDiagramReparsed_ReturnsSameCode()
 	{
 		string generated = UMLCodeGenerator.Generate(Parse(ClassDiagram));
 
@@ -117,7 +117,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void ADiagramSurvivesATripThroughPlantUml()
+	public void ExportThenImport_ClassDiagram_ReturnsSameDiagram()
 	{
 		UMLDiagram original = Parse(ClassDiagram);
 
@@ -128,7 +128,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void ExportingIsStableAfterTheFirstPass()
+	public void Export_ClassDiagramReimported_ReturnsSamePlantUML()
 	{
 		string plantUml = PlantUMLExporter.Export(Parse(ClassDiagram));
 
@@ -138,7 +138,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void AnImportedDiagramBecomesCodeThatParses()
+	public void ImportThenGenerate_PlantUMLClassDiagram_ParsesBackToSameDiagram()
 	{
 		PlantUMLImportResult imported = PlantUMLImporter.Import(
 			string.Join(
@@ -170,7 +170,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void AVisualEditKeepsEverythingElseByteForByte()
+	public void SetNodePositionThenRenameNode_HandWrittenCode_KeepsEverythingElseByteForByte()
 	{
 		string code = string.Join(
 			"\n",
@@ -262,7 +262,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void ASequenceDiagramSurvivesATripThroughPlantUml()
+	public void ExportThenImport_SequenceDiagram_ReturnsSameDiagram()
 	{
 		SequenceDiagram original = ParseSequence(SequenceDiagramCode);
 
@@ -276,7 +276,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void ExportingASequenceDiagramIsStableAfterTheFirstPass()
+	public void Export_SequenceDiagramReimported_ReturnsSamePlantUML()
 	{
 		string plantUml = PlantUMLSequenceExporter.Export(ParseSequence(SequenceDiagramCode));
 
@@ -288,7 +288,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void AnExportedClassDiagramIsNotTakenForASequenceDiagram()
+	public void Export_ClassDiagram_IsNotReadAsSequenceDiagram()
 	{
 		string plantUml = PlantUMLExporter.Export(Parse(ClassDiagram));
 
@@ -296,7 +296,7 @@ public class RoundTripTests
 	}
 
 	[Fact]
-	public void AnImportedSequenceDiagramBecomesCodeThatParses()
+	public void ImportThenGenerate_PlantUMLSequenceDiagram_ParsesBackToSameDiagram()
 	{
 		PlantUMLSequenceImportResult imported = PlantUMLSequenceImporter.Import(
 			string.Join(
