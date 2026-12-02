@@ -16,7 +16,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void HandlesAnEmptyDiagram()
+	public void Apply_EmptyDiagram_LeavesItEmpty()
 	{
 		var diagram = new UMLDiagram();
 
@@ -26,7 +26,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void SpreadsUnrelatedNodesAcrossOneRow()
+	public void Apply_FewUnrelatedNodes_SpreadsThemAcrossOneRow()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C");
 
@@ -35,7 +35,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsASuperclassAboveItsSubclasses()
+	public void Apply_Generalization_PutsSuperclassAboveSubclasses()
 	{
 		UMLDiagram diagram = Build("class Base", "class Left", "class Right", "Left --|> Base", "Right --|> Base");
 
@@ -46,7 +46,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void ReadsAGeneralizationWrittenTheOtherWayRound()
+	public void Apply_GeneralizationWrittenOtherWayRound_PutsSuperclassAbove()
 	{
 		UMLDiagram diagram = Build("class Base", "class Derived", "Base <|-- Derived");
 
@@ -54,7 +54,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsTheWholeAboveItsParts()
+	public void Apply_AggregationOrComposition_PutsWholeAboveParts()
 	{
 		UMLDiagram diagram = Build("class Car", "class Wheel", "Car \"1\" *-- \"4\" Wheel");
 
@@ -62,7 +62,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsNodesJoinedOnlyByAssociationsAndDependenciesOnAnArcBelowTheFirst()
+	public void Apply_OnlyAssociationsAndDependencies_PutsNodesOnArcBelowFirst()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "A --> B", "B ..> C", "C -- A");
 
@@ -75,7 +75,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LetsAnAssociationOrderARow()
+	public void Apply_AssociationsToRowAbove_OrderRow()
 	{
 		// X and Y share their parent P, so without the associations they would
 		// keep declaration order, Y first. Each is pulled towards the node it is
@@ -106,7 +106,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void StacksAChainOfInheritance()
+	public void Apply_InheritanceChain_StacksIt()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "B --|> A", "C --|> B");
 
@@ -119,7 +119,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void TerminatesOnACycle()
+	public void Apply_HierarchicalCycle_Terminates()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "A *-- B", "B *-- C", "C *-- A");
 
@@ -138,7 +138,7 @@ public class UMLAutoLayoutTests
 		UMLNodeSize.LayoutBox(diagram.FindNode(name)).Position;
 
 	[Fact]
-	public void PutsAThreeNodeCycleRoundATwoByTwoBlock()
+	public void Apply_ThreeNodeCycle_PutsItRoundTwoByTwoBlock()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "A *-- B", "B *-- C", "C *-- A");
 
@@ -148,7 +148,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsTwoNodesPointingAtEachOtherSideBySide()
+	public void Apply_TwoNodesPointingAtEachOther_PutsThemSideBySide()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "A *-- B", "B *-- A");
 
@@ -157,7 +157,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LeavesNoEmptyRowsAroundACycle()
+	public void Apply_Cycle_LeavesNoEmptyRowsAroundIt()
 	{
 		UMLDiagram diagram = Build(
 			"class Top",
@@ -195,7 +195,7 @@ public class UMLAutoLayoutTests
 	[InlineData(6, 3, 2)]
 	[InlineData(7, 3, 3)]
 	[InlineData(8, 3, 3)]
-	public void PutsTheNodesOfACycleRoundTheBorderOfABlock(int count, int width, int height)
+	public void Apply_CycleOfEachSize_PutsNodesRoundBorderOfBlock(int count, int width, int height)
 	{
 		UMLDiagram diagram = Build(Cycle(count));
 
@@ -215,7 +215,7 @@ public class UMLAutoLayoutTests
 	[InlineData(6)]
 	[InlineData(7)]
 	[InlineData(8)]
-	public void KeepsEveryLineOfACycleClear(int count)
+	public void Apply_CycleOfEachSize_KeepsEveryLineClear(int count)
 	{
 		UMLDiagram diagram = Build(Cycle(count));
 
@@ -223,7 +223,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void IgnoresAssociationsAndSelfRelationshipsWhenLookingForCycles()
+	public void Apply_AssociationOrSelfRelationshipLoop_IsNotTreatedAsCycle()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "A *-- B", "B --> A", "A *-- A");
 
@@ -232,7 +232,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void TurnsACycleSoItsLinesUpAndDownLeaveFromItsTopAndBottom()
+	public void Apply_CycleWithLinesUpAndDown_TurnsItSoLinesLeaveTopAndBottom()
 	{
 		// A, declared first, would be top-left; but its child K is below.
 		UMLDiagram diagram = Build(
@@ -256,7 +256,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void TurnsACycleForAnAssociationToAnotherRowToo()
+	public void Apply_CycleWithAssociationToAnotherRow_TurnsItToo()
 	{
 		UMLDiagram diagram = Build(
 			"class A",
@@ -279,7 +279,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void MakesTheRowOfACycleAsTallAsTheCycle()
+	public void Apply_Cycle_MakesItsRowAsTallAsCycle()
 	{
 		UMLDiagram diagram = Build(
 			"class Top",
@@ -305,7 +305,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsALineSkippingTheRowOfACycleClearOfIt()
+	public void Apply_LineSkippingRowOfCycle_KeepsItClearOfCycle()
 	{
 		UMLDiagram diagram = Build(
 			"class Top",
@@ -325,7 +325,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsTheChildOfANodeInACycleUnderThatNode()
+	public void Apply_ChildOfNodeInCycle_PutsItUnderThatNode()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "class K", "A *-- B", "B *-- C", "C *-- A", "C *-- K");
 
@@ -348,7 +348,7 @@ public class UMLAutoLayoutTests
 	];
 
 	[Fact]
-	public void LaysOutACycleTheSameEveryTime()
+	public void Apply_Cycle_GivesSamePositionsEveryTime()
 	{
 		Assert.Equal(
 			Build(CycleWithChild).Nodes.Select(node => node.Position),
@@ -357,7 +357,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PinningANodeOfACycleLeavesTheOthersInPlace()
+	public void ApplyToUnpositioned_NodeOfCyclePinned_LeavesOthersInPlace()
 	{
 		string code = string.Join("\n", CycleWithChild);
 		string pinned = code.Replace("class B", "class B\n\tposition: [900, 900]");
@@ -375,7 +375,7 @@ public class UMLAutoLayoutTests
 		Enumerable.Range(1, count).Select(i => $"class {prefix}{i}").ToArray();
 
 	[Fact]
-	public void PutsManyUnconnectedNodesInAGridRatherThanOneRow()
+	public void Apply_ManyUnconnectedNodes_PutsThemInGridRatherThanOneRow()
 	{
 		UMLDiagram diagram = Build(Classes(10));
 
@@ -387,7 +387,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void FillsTheUnconnectedGridRowByRowInDeclarationOrder()
+	public void Apply_UnconnectedNodes_FillsGridRowByRowInDeclarationOrder()
 	{
 		UMLDiagram diagram = Build(Classes(6));
 
@@ -397,7 +397,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsUnconnectedNodesBelowEverythingElse()
+	public void Apply_UnconnectedAndConnectedNodes_PutsUnconnectedBelowEverythingElse()
 	{
 		UMLDiagram diagram = Build(["class Loose", "class Base", "class Derived", "Derived --|> Base"]);
 
@@ -423,7 +423,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsAnEmptyCellBetweenSeparateGroups()
+	public void Apply_SeparateGroups_KeepsEmptyCellBetweenThem()
 	{
 		UMLDiagram diagram = Build(SeparateHierarchies(6));
 
@@ -444,7 +444,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PacksManyGroupsOnSeveralShelves()
+	public void Apply_ManyGroups_PacksThemOnSeveralShelves()
 	{
 		UMLDiagram diagram = Build(SeparateHierarchies(6));
 
@@ -454,7 +454,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsTheGridOfUnconnectedNodesBelowEveryShelf()
+	public void Apply_ShelvesAndUnconnectedNodes_PutsGridBelowEveryShelf()
 	{
 		UMLDiagram diagram = Build([.. SeparateHierarchies(6), "class Loose"]);
 
@@ -464,7 +464,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void NeverWrapsTheSubclassesOfOneBase()
+	public void Apply_ManySubclassesOfOneBase_NeverWrapsThem()
 	{
 		UMLDiagram diagram = Build(
 			[.. Classes(12, "Sub"), "class Base", .. Enumerable.Range(1, 12).Select(i => $"Sub{i} --|> Base")]
@@ -475,7 +475,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void StacksALongChainOfInheritanceInOneColumn()
+	public void Apply_LongInheritanceChain_StacksItInOneColumn()
 	{
 		UMLDiagram diagram = Build(
 			[.. Classes(10), .. Enumerable.Range(2, 9).Select(i => $"C{i} --|> C{i - 1}")]
@@ -486,7 +486,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsANodeAssociatedWithAHierarchyInItsGroup()
+	public void Apply_NodeAssociatedWithHierarchy_KeepsItInHierarchyGroup()
 	{
 		UMLDiagram diagram = Build(
 			"class Friend",
@@ -511,7 +511,7 @@ public class UMLAutoLayoutTests
 	[InlineData("Warehouse ..> Product")]
 	[InlineData("Product ..> Warehouse")]
 	[InlineData("Warehouse -- Product")]
-	public void HangsASatelliteStraightBelowItsOnlyNeighbour(string association)
+	public void Apply_SatelliteByAnyAssociation_HangsItStraightBelowOnlyNeighbour(string association)
 	{
 		UMLDiagram diagram = Build("class Warehouse", "class Shop", "class Product", "Product --|> Shop", association);
 
@@ -521,7 +521,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void HangsAChainOfSatellitesOneRowPerNode()
+	public void Apply_ChainOfSatellites_HangsOneRowPerNode()
 	{
 		UMLDiagram diagram = Build(
 			"class Order",
@@ -551,7 +551,7 @@ public class UMLAutoLayoutTests
 	[Theory]
 	[InlineData(true, 1)]
 	[InlineData(false, 2)]
-	public void HangsASatelliteBelowTheNeighbourItIsReachedFromFirst(bool topFirst, int row)
+	public void Apply_SatelliteWithTwoNeighbours_HangsItBelowNeighbourReachedFirst(bool topFirst, int row)
 	{
 		string[] classes = topFirst ? ["class Top", "class Mid"] : ["class Mid", "class Top"];
 		UMLDiagram diagram = Build([.. classes, "class Friend", "Mid --|> Top", "Friend --> Top", "Friend --> Mid"]);
@@ -561,7 +561,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void BreaksARingOfSatellites()
+	public void Apply_RingOfSatellites_BreaksRing()
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -583,7 +583,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LeavesTheRowsOfTheOtherNodesAloneWhenSatellitesAreAdded()
+	public void Apply_SatellitesAdded_LeavesRowsOfOtherNodesAlone()
 	{
 		UMLDiagram without = Build(Shop);
 		UMLDiagram with = Build(
@@ -685,7 +685,7 @@ public class UMLAutoLayoutTests
 	];
 
 	[Fact]
-	public void PlacesTheNodesOfTheManualCheckDiagramNearWhatTheyJoin()
+	public void Apply_ManualCheckDiagram_PlacesNodesNearWhatTheyJoin()
 	{
 		UMLDiagram diagram = Build(ManualChecks);
 
@@ -722,7 +722,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LaysOutTheManualCheckDiagramTheSameEveryTime()
+	public void Apply_ManualCheckDiagram_GivesSamePositionsEveryTime()
 	{
 		Assert.Equal(
 			Build(ManualChecks).Nodes.Select(node => node.Position),
@@ -734,7 +734,7 @@ public class UMLAutoLayoutTests
 	[InlineData("Shippable")]
 	[InlineData("Shopper")]
 	[InlineData("Order")]
-	public void PinningANodeOfTheManualCheckDiagramLeavesTheOthersInPlace(string pinned)
+	public void ApplyToUnpositioned_NodeOfManualCheckDiagramPinned_LeavesOthersInPlace(string pinned)
 	{
 		// Declarations come first, so the first line ending in the name is its own.
 		string declaration = ManualChecks.First(line => line.EndsWith($" {pinned}"));
@@ -754,7 +754,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void MovesAClassWithoutAParentDownToJustAboveItsOnlyChild()
+	public void Apply_ClassWithoutParentWithOneChild_MovesItDownToJustAboveChild()
 	{
 		// Shippable has no parent, so longest-path layering alone leaves it in
 		// the top row, two rows above Leaf.
@@ -774,7 +774,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void MovesAClassWithoutAParentDownToJustAboveItsHighestChild()
+	public void Apply_ClassWithoutParentWithSeveralChildren_MovesItDownToJustAboveHighestChild()
 	{
 		UMLDiagram diagram = Build(
 			"class Top",
@@ -794,7 +794,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LeavesAClassWithAParentInTheRowBelowIt()
+	public void Apply_ClassWithParent_LeavesItInRowBelowParent()
 	{
 		// X's children C1 and C2 are two rows down, as D's children, but X has
 		// a parent, so it stays right under A. Network simplex layering would
@@ -820,7 +820,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void CountsANodeRelatedOnlyToItselfAsUnconnected()
+	public void Apply_NodeRelatedOnlyToItself_CountsItAsUnconnected()
 	{
 		UMLDiagram diagram = Build("class Base", "class Derived", "class Self", "Derived --|> Base", "Self --> Self");
 
@@ -883,7 +883,7 @@ public class UMLAutoLayoutTests
 		[$"class {name}", .. Enumerable.Range(1, 10).Select(i => $"\t+ attribute{i}: String")];
 
 	[Fact]
-	public void WidensTheColumnOfAWideNodeAndKeepsItsRowApart()
+	public void Apply_WideNode_WidensItsColumnAndKeepsRowApart()
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -905,7 +905,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void MakesTheRowOfATallNodeTallerAndStartsTheNextBelowIt()
+	public void Apply_TallNode_MakesItsRowTallerAndStartsNextBelowIt()
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -929,7 +929,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsTheLineToAMuchWiderOnlyChildVertical()
+	public void Apply_MuchWiderOnlyChild_KeepsLineToItVertical()
 	{
 		UMLDiagram diagram = Build(["class Parent", .. WideClass("Child"), "Child --|> Parent"]);
 
@@ -937,7 +937,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void DrawsNodesNarrowerThanTheirRoomOnTheColumnsCentreLine()
+	public void Apply_NodesNarrowerThanTheirRoom_DrawsThemOnColumnCentreLine()
 	{
 		// Shopper (an actor, 100 px), PlaceOrder (148 px) and TrackParcel
 		// (158 px) are all narrower than the 160 px a node is given, and hang
@@ -951,7 +951,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsALineSkippingARowClearOfAWideNodeInIt()
+	public void Apply_LineSkippingRowWithWideNode_KeepsItClearOfWideNode()
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -974,7 +974,7 @@ public class UMLAutoLayoutTests
 	[InlineData(3)]
 	[InlineData(7)]
 	[InlineData(12)]
-	public void SpacesAnAssociationGroupForItsWidestNode(int count)
+	public void Apply_AssociationGroupOfEachSize_SpacesItForWidestNode(int count)
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -995,7 +995,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void SizesTheColumnsAndRowsOfTheUnconnectedGridToTheirNodes()
+	public void Apply_UnconnectedNodesOfMixedSizes_SizesGridColumnsAndRowsToThem()
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -1017,7 +1017,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PacksGroupsWithWideNodesWithoutOverlap()
+	public void Apply_GroupsWithWideNodes_PacksThemWithoutOverlap()
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -1049,7 +1049,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsTheNodesOfTheManualCheckDiagramWithTheirMembersApart()
+	public void Apply_ManualCheckDiagramWithMembers_KeepsNodesApart()
 	{
 		UMLDiagram diagram = Build(ManualChecksWithMembers);
 
@@ -1065,7 +1065,7 @@ public class UMLAutoLayoutTests
 	[InlineData("Product")]
 	[InlineData("Warehouse")]
 	[InlineData("Shopper")]
-	public void PinningAWideNodeLeavesTheOthersInPlace(string pinned)
+	public void ApplyToUnpositioned_WideNodePinned_LeavesOthersInPlace(string pinned)
 	{
 		string declaration = ManualChecksWithMembers.First(line => line.EndsWith($" {pinned}"));
 		UMLDiagram before = Open(string.Join("\n", ManualChecksWithMembers));
@@ -1085,7 +1085,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void FitsAWideNodeIntoACycleRing()
+	public void Apply_CycleWithWideNode_FitsItIntoRing()
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -1105,7 +1105,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsTheLineClosingACycleClearOfTheNodesInBetween()
+	public void Apply_LineClosingCycle_KeepsItClearOfNodesInBetween()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "A *-- B", "B *-- C", "C *-- A");
 
@@ -1113,7 +1113,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsALineSkippingARowClearOfTheNodesInIt()
+	public void Apply_LineSkippingRow_KeepsItClearOfNodesInRow()
 	{
 		UMLDiagram diagram = Build("class A", "class B", "class C", "A *-- B", "B *-- C", "A *-- C");
 
@@ -1121,7 +1121,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsALineSkippingSeveralRowsClearOfTheNodesInThem()
+	public void Apply_LineSkippingSeveralRows_KeepsItClearOfNodesInThem()
 	{
 		UMLDiagram diagram = Build(
 			"class A",
@@ -1139,7 +1139,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void RunsALineSkippingARowThroughAnEmptyCell()
+	public void Apply_LineSkippingRowOfSiblings_RunsItThroughEmptyCell()
 	{
 		// Base's line to Leaf skips the row of Base's three children; without
 		// its placeholder lined up under Base, it runs through Mid.
@@ -1168,7 +1168,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsTwoLinesSkippingARowFromOneNodeClear()
+	public void Apply_TwoLinesSkippingRowFromOneNode_KeepsBothClear()
 	{
 		// P's lines to R and S both skip the row of Q1–Q3 and want the column
 		// straight below P.
@@ -1195,7 +1195,7 @@ public class UMLAutoLayoutTests
 	[InlineData("Leaf --> Base")]
 	[InlineData("Base ..> Leaf")]
 	[InlineData("Leaf -- Base")]
-	public void KeepsAnAssociationSkippingARowClear(string association)
+	public void Apply_AnyAssociationSkippingRow_KeepsItClear(string association)
 	{
 		UMLDiagram diagram = Build(
 			"class Base",
@@ -1214,7 +1214,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsAnAssociationFromTheTopRowToTheBottomClear()
+	public void Apply_AssociationFromTopRowToBottom_KeepsItClear()
 	{
 		// Friend's subclass Pal keeps it in the top row, two rows above the
 		// class it uses.
@@ -1237,7 +1237,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsTwoAssociatedNodesOfOneRowSideBySide()
+	public void Apply_TwoAssociatedNodesInOneRow_PutsThemSideBySide()
 	{
 		// The three subclasses would keep declaration order, with Mid between
 		// the two that are associated.
@@ -1257,7 +1257,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsNodesOfOneRowSideBySideWithTheirCousins()
+	public void Apply_NodesAssociatedWithCousins_PutsThemSideBySide()
 	{
 		// Dog and Eagle have different parents, so their row is ordered
 		// Dog, Cat, Eagle by their parents alone.
@@ -1280,7 +1280,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LeavesOneLineOfATriangleInARowThroughTheMiddleNode()
+	public void Apply_TriangleOfAssociationsInOneRow_LeavesOneLineThroughMiddleNode()
 	{
 		// Three nodes in one row, each associated with both others: whichever
 		// stands in the middle, the line between the outer two runs through
@@ -1310,7 +1310,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsAParentStraightAboveItsOnlyChild()
+	public void Apply_ParentWithOnlyChild_PutsItStraightAboveChild()
 	{
 		// Friend stands in Base's row, kept there by its subclass Pal.
 		UMLDiagram diagram = Build(
@@ -1363,7 +1363,7 @@ public class UMLAutoLayoutTests
 	];
 
 	[Fact]
-	public void KeepsEveryLineOfAHierarchyWithAssociationsClear()
+	public void Apply_HierarchyWithAssociations_KeepsEveryLineClear()
 	{
 		UMLDiagram diagram = Build(Shop);
 
@@ -1371,7 +1371,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PinningANodeOfAHierarchyWithAssociationsLeavesTheOthersInPlace()
+	public void ApplyToUnpositioned_NodeOfHierarchyWithAssociationsPinned_LeavesOthersInPlace()
 	{
 		UMLDiagram before = Open(string.Join("\n", Shop));
 		UMLDiagram after = Open(
@@ -1385,7 +1385,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LaysOutAHierarchyWithAssociationsTheSameEveryTime()
+	public void Apply_HierarchyWithAssociations_GivesSamePositionsEveryTime()
 	{
 		Assert.Equal(
 			Build(Shop).Nodes.Select(node => node.Position),
@@ -1394,7 +1394,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LaysOutADiagramWhoseLinesCannotAllBeClearedTheSameEveryTime()
+	public void Apply_LinesThatCannotAllBeCleared_GivesSamePositionsEveryTime()
 	{
 		// The outer lines of a wide fan run through the corners of their
 		// neighbours wherever the base stands, so reordering runs until its
@@ -1405,7 +1405,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LaysOutACycleTheSameWhereverItIsDeclared()
+	public void Apply_CycleDeclaredInAnyOrder_GivesSamePositions()
 	{
 		UMLDiagram diagram = Build("class C", "class A", "class B", "A *-- B", "B *-- C", "C *-- A");
 
@@ -1416,7 +1416,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void NeverPutsTwoNodesInTheSamePlace()
+	public void Apply_AnyDiagram_NeverPutsTwoNodesInSamePlace()
 	{
 		UMLDiagram diagram = Build(
 			"class A",
@@ -1453,7 +1453,7 @@ public class UMLAutoLayoutTests
 	private const float CellTolerance = 0.01f;
 
 	[Fact]
-	public void PutsThreeAssociatesOnAnArcBelowTheirHub()
+	public void Apply_HubWithThreeAssociates_PutsThemOnArcBelowHub()
 	{
 		UMLDiagram diagram = Build(Star(3));
 
@@ -1464,7 +1464,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsTheOnlyAssociateStraightBelowItsHub()
+	public void Apply_HubWithOneAssociate_PutsItStraightBelowHub()
 	{
 		UMLDiagram diagram = Build(Star(1));
 
@@ -1472,7 +1472,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsTwelveAssociatesOnAFullRingOneCellApart()
+	public void Apply_HubWithTwelveAssociates_PutsThemOnFullRingOneCellApart()
 	{
 		UMLDiagram diagram = Build(Star(12));
 
@@ -1490,7 +1490,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PutsTheLargestSubtreeBottomMost()
+	public void Apply_HubWithUnevenSubtrees_PutsLargestSubtreeBottomMost()
 	{
 		UMLDiagram diagram = Build([.. Star(3), "class Far1", "class Far2", "N3 -- Far1", "N3 -- Far2"]);
 
@@ -1500,7 +1500,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void DoesNotStringAChainOfAssociationsAlongOneRow()
+	public void Apply_ChainOfAssociations_DoesNotStringItAlongOneRow()
 	{
 		UMLDiagram diagram = Build([.. Classes(10), .. Enumerable.Range(2, 9).Select(i => $"C{i} -- C{i - 1}")]);
 
@@ -1530,7 +1530,7 @@ public class UMLAutoLayoutTests
 	[InlineData(8)]
 	[InlineData(12)]
 	[InlineData(20)]
-	public void KeepsTheLinesOfAStarClearOfItsNodes(int count)
+	public void Apply_StarOfEachSize_KeepsLinesClearOfNodes(int count)
 	{
 		UMLDiagram diagram = Build(Star(count));
 
@@ -1538,7 +1538,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsTheLinesOfAChainClearOfItsNodes()
+	public void Apply_ChainOfAssociations_KeepsLinesClearOfNodes()
 	{
 		UMLDiagram diagram = Build([.. Classes(10), .. Enumerable.Range(2, 9).Select(i => $"C{i} -- C{i - 1}")]);
 
@@ -1546,7 +1546,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsTheLinesOfATwoLevelTreeClearOfItsNodes()
+	public void Apply_TwoLevelTree_KeepsLinesClearOfNodes()
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -1561,7 +1561,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void KeepsTheSpanningTreeLinesOfTwoHubsSharingNeighboursClear()
+	public void Apply_TwoHubsSharingNeighbours_KeepsSpanningTreeLinesClear()
 	{
 		UMLDiagram diagram = Build(
 			[.. Star(4), "class Other", .. Enumerable.Range(1, 4).Select(i => $"Other -- N{i}")]
@@ -1574,7 +1574,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void NeverOverlapsNodesOfDifferentGroups()
+	public void Apply_SeveralGroups_NeverOverlapsTheirNodes()
 	{
 		UMLDiagram diagram = Build(
 			[
@@ -1610,7 +1610,7 @@ public class UMLAutoLayoutTests
 		!a.Grow(UMLAutoLayout.ClearanceBuffer - 0.1f).Intersects(b);
 
 	[Fact]
-	public void LeavesSeparatedBoxesAlone()
+	public void Separate_SeparatedBoxes_LeavesThemAlone()
 	{
 		Vector2[] positions = UMLAutoLayout.Separate([Box(0, 0), Box(500, 0)], [Box(0, 300)]);
 
@@ -1618,7 +1618,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void PushesAMovableBoxAwayFromAFixedOne()
+	public void Separate_MovableBoxOverlappingFixedOne_PushesItAway()
 	{
 		Rect2 fixedBox = Box(0, 0);
 
@@ -1629,7 +1629,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void SplitsThePushBetweenTwoMovableBoxes()
+	public void Separate_TwoOverlappingMovableBoxes_SplitsPushBetweenThem()
 	{
 		Vector2[] positions = UMLAutoLayout.Separate([Box(0, 0), Box(40, 0)], []);
 
@@ -1639,7 +1639,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void CascadesPushesThroughACrowd()
+	public void Separate_Crowd_CascadesPushesThroughIt()
 	{
 		Rect2 pusher = Box(0, 0);
 		Rect2[] crowd = [Box(30, 0), Box(150, 0), Box(270, 0)];
@@ -1657,7 +1657,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void SeparatesBoxesThatShareACentre()
+	public void Separate_BoxesSharingCentre_SeparatesThem()
 	{
 		Vector2[] positions = UMLAutoLayout.Separate([Box(0, 0)], [Box(0, 0)]);
 
@@ -1665,7 +1665,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void DependsOnlyOnWhereThePusherIsNow()
+	public void Separate_PusherMoved_DependsOnlyOnWherePusherIsNow()
 	{
 		Rect2[] rest = [Box(0, 0), Box(150, 0), Box(0, 120)];
 
@@ -1680,7 +1680,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void IsDeterministic()
+	public void Apply_SameSource_GivesSamePositionsEveryTime()
 	{
 		string[] source = ["class A", "class B", "class C", "B --|> A", "C --|> A", "C --> B"];
 
@@ -1711,7 +1711,7 @@ public class UMLAutoLayoutTests
 	private const string TwoPinnedNodes = "class A\n\tposition: [520, 380]\nclass B\n\tposition: [280, 210]";
 
 	[Fact]
-	public void ResettingTwoPinnedNodesPutsThemOnSeparateGridCells()
+	public void ResetPosition_TwoPinnedNodes_PutsThemOnSeparateGridCells()
 	{
 		string code = ResetPosition(ResetPosition(TwoPinnedNodes, "B"), "A");
 		UMLDiagram diagram = Open(code);
@@ -1731,7 +1731,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void ResettingNodesGivesTheSamePositionsWhicheverOrderTheyAreResetIn()
+	public void ResetPosition_SeveralNodesInAnyOrder_GivesSamePositions()
 	{
 		UMLDiagram resetBFirst = Open(ResetPosition(ResetPosition(TwoPinnedNodes, "B"), "A"));
 		UMLDiagram resetAFirst = Open(ResetPosition(ResetPosition(TwoPinnedNodes, "A"), "B"));
@@ -1745,7 +1745,7 @@ public class UMLAutoLayoutTests
 	private static Vector2? PositionOf(UMLDiagram diagram, string name) => diagram.FindNode(name).Position;
 
 	[Fact]
-	public void PinningANodeLeavesTheOthersInTheirCells()
+	public void ApplyToUnpositioned_NodePinned_LeavesOthersInTheirCells()
 	{
 		UMLDiagram before = Open("class A\nclass B\nclass C");
 		UMLDiagram after = Open("class A\nclass B\n\tposition: [1000, 1000]\nclass C");
@@ -1755,7 +1755,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void ResettingANodePutsItBackWithoutMovingTheOthers()
+	public void ResetPosition_PinnedNode_PutsItBackWithoutMovingOthers()
 	{
 		const string code = "class A\nclass B\n\tposition: [1000, 1000]\nclass C";
 		UMLDiagram pinned = Open(code);
@@ -1767,7 +1767,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void LeavesANodePinnedOnTopOfAnotherForTheCanvasToPushApart()
+	public void ApplyToUnpositioned_NodePinnedOnTopOfAnother_LeavesOverlapForCanvasToPushApart()
 	{
 		UMLDiagram diagram = Open("class A\nclass B\n\tposition: [60, 60]");
 
@@ -1788,7 +1788,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void DroppingADraggedNodeLeavesTheOthersWhereTheDragPushedThem()
+	public void DragThenDrop_NodeDraggedOntoOthers_LeavesThemWhereDragPushedThem()
 	{
 		const string code = "class A\nclass B\nclass C\nA --> B";
 		var dropAt = new Vector2(60, 60);
@@ -1805,7 +1805,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void SeparatesAutoPositionedNodesFromPositionedOnes()
+	public void SeparateFromPositioned_AutoPositionedNodes_SeparatesThemFromPositionedOnes()
 	{
 		UMLDiagram diagram = Open("class A\nclass B\n\tposition: [60, 60]");
 
@@ -1818,7 +1818,7 @@ public class UMLAutoLayoutTests
 	}
 
 	[Fact]
-	public void ResettingANodeGivesTheSamePositionsAsOpeningTheResultingText()
+	public void ResetPosition_PinnedNode_GivesSamePositionsAsOpeningResultingText()
 	{
 		UMLDiagram reset = Open(ResetPosition(TwoPinnedNodes, "B"));
 		UMLDiagram opened = Open("class A\n\tposition: [520, 380]\nclass B");
