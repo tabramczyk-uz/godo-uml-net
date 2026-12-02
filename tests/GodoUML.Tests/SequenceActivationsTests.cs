@@ -27,13 +27,13 @@ public class SequenceActivationsTests
 	private const string ThreeParticipants = "participant A\nparticipant B\nparticipant C\n";
 
 	[Fact]
-	public void ADiagramWithoutMessagesHasNoActivations()
+	public void Parse_NoMessages_HasNoActivations()
 	{
 		Assert.Empty(DescribeActivations("participant A\nparticipant B"));
 	}
 
 	[Fact]
-	public void ASynchronousMessageOpensAnActivationOnItsReceiver()
+	public void Parse_SynchronousMessage_OpensActivationOnReceiver()
 	{
 		SequenceDiagram diagram = SequenceParser.Parse(ThreeParticipants + "A -> B\nB --> A").Diagram;
 
@@ -43,7 +43,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void TheReplyFromTheReceiverToTheCallerClosesIt()
+	public void Parse_ReplyFromReceiverToCaller_ClosesActivation()
 	{
 		Assert.Equal(["B@0 0-2"], DescribeActivations(ThreeParticipants + "A -> B\nA ->> C\nB --> A"));
 	}
@@ -52,13 +52,13 @@ public class SequenceActivationsTests
 	[InlineData("A -> B\nB --> C")]
 	[InlineData("A -> B\nC --> A")]
 	[InlineData("A -> B\nA --> B")]
-	public void RepliesFromOrToAnyoneElseLeaveItOpen(string messages)
+	public void Parse_ReplyFromOrToAnyoneElse_LeavesActivationOpen(string messages)
 	{
 		Assert.Equal(["B@0 0-end"], DescribeActivations(ThreeParticipants + messages));
 	}
 
 	[Fact]
-	public void OnlyTheNextMatchingReplyClosesIt()
+	public void Parse_SeveralMatchingReplies_ClosesActivationOnNextOne()
 	{
 		Assert.Equal(
 			["B@0 0-1", "B@0 2-end"],
@@ -67,7 +67,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void ACallWithNoReplyRunsToTheEndOfTheDiagram()
+	public void Parse_CallWithoutReply_RunsActivationToEnd()
 	{
 		Assert.Equal(["B@0 0-end"], DescribeActivations(ThreeParticipants + "A -> B\nA ->> C"));
 		Assert.Equal(
@@ -77,7 +77,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void AsynchronousMessagesNeitherOpenNorClose()
+	public void Parse_AsynchronousMessages_NeitherOpenNorCloseActivations()
 	{
 		Assert.Equal(
 			["B@0 0-3"],
@@ -87,7 +87,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void AReplyWithNoOpenCallIsKeptButChangesNothing()
+	public void Parse_ReplyWithoutOpenCall_KeepsReplyAndOpensNothing()
 	{
 		string code = ThreeParticipants + "B --> A\nA -> B\nC --> A";
 		SequenceParseResult result = SequenceParser.Parse(code);
@@ -99,7 +99,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void CallsMadeDuringAnActivationNestInsideIt()
+	public void Parse_CallsDuringActivation_NestInsideIt()
 	{
 		Assert.Equal(
 			["B@0 0-3", "C@0 1-2"],
@@ -108,7 +108,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void ASynchronousSelfMessageNestsOnItsOwnLifeline()
+	public void Parse_SynchronousSelfMessage_NestsOnOwnLifeline()
 	{
 		Assert.Equal(
 			["B@0 0-3", "B@1 1-2"],
@@ -117,7 +117,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void ACallbackNestsOnTheCallersLifeline()
+	public void Parse_Callback_NestsOnCallersLifeline()
 	{
 		Assert.Equal(
 			["A@0 0-5", "B@0 1-4", "A@1 2-3"],
@@ -128,7 +128,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void AReplyClosesTheLatestOpenCallFromTheSameCaller()
+	public void Parse_ReplyWithSeveralOpenCalls_ClosesLatestFromSameCaller()
 	{
 		Assert.Equal(
 			["B@0 0-end", "B@1 1-2"],
@@ -137,7 +137,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void ANewActivationNestsDeeperThanEveryOpenOneOnItsLifeline()
+	public void Parse_NewActivation_NestsDeeperThanEveryOpenOneOnLifeline()
 	{
 		// A's call on B closes before C's, which is still open at depth 1; the next
 		// call on B must not be drawn on top of it at depth 1 again.
@@ -148,7 +148,7 @@ public class SequenceActivationsTests
 	}
 
 	[Fact]
-	public void ActivationsAreListedInTheOrderTheirCallsWereSent()
+	public void Parse_SeveralActivations_ListsThemInCallOrder()
 	{
 		Assert.Equal(
 			["B@0 0-3", "C@0 1-2", "C@0 4-end"],
