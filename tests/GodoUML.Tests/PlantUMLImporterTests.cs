@@ -7,7 +7,7 @@ namespace GodoUML.Tests;
 public class PlantUMLImporterTests
 {
 	[Fact]
-	public void ImportsDeclarationsAndTheirTypes()
+	public void Import_Declarations_ReadsNodesAndTheirTypes()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import(
 			string.Join(
@@ -40,7 +40,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void ImportsMembersInBothSpellings()
+	public void Import_MembersInBothSpellings_ReadsMembers()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import(
 			string.Join(
@@ -77,7 +77,7 @@ public class PlantUMLImporterTests
 	[InlineData("A -up-> B", UMLRelationshipType.Association, UMLRelationshipDirection.Forward)]
 	[InlineData("A .down.> B", UMLRelationshipType.Dependency, UMLRelationshipDirection.Forward)]
 	[InlineData("A -- B", UMLRelationshipType.Association, UMLRelationshipDirection.None)]
-	public void ImportsEveryArrowItSupports(
+	public void Import_SupportedArrow_ReadsTypeAndDirection(
 		string line,
 		UMLRelationshipType expectedType,
 		UMLRelationshipDirection expectedDirection
@@ -92,7 +92,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void DeclaresNodesThatOnlyAppearInRelationships()
+	public void Import_NodeOnlyInRelationship_DeclaresNode()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import("@startuml\nClass01 <|-- Class02\n@enduml");
 
@@ -101,7 +101,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void ImportsMultiplicitiesAndLabels()
+	public void Import_MultiplicitiesAndLabel_ReadsThem()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import(
 			"@startuml\nOrder \"1\" *-- \"0..*\" Item : contains\n@enduml"
@@ -114,7 +114,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void TurnsNamesWithSpacesIntoIdentifiersAndKeepsTheAlias()
+	public void Import_NameWithSpaces_TurnsItIntoIdentifierAndKeepsAlias()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import(
 			string.Join(
@@ -134,7 +134,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void ReadsTheUseCaseAndActorShorthand()
+	public void Import_UseCaseAndActorShorthand_ReadsThem()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import("@startuml\n:Client: --> (Withdraw)\n@enduml");
 
@@ -144,7 +144,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void SkipsDirectivesCommentsNotesAndGroups()
+	public void Import_DirectivesCommentsNotesAndGroups_SkipsThem()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import(
 			string.Join(
@@ -173,7 +173,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void ReportsWhatItCouldNotRead()
+	public void Import_UnreadableLine_ReportsWarning()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import("@startuml\nclass A\n?? nonsense ??\n@enduml");
 
@@ -183,7 +183,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void LaysOutADiagramThatArrivesWithoutPositions()
+	public void Import_NoPositions_LaysOutDiagram()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import("@startuml\nA <|-- B\nA <|-- C\n@enduml");
 
@@ -192,7 +192,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void KeepsNodesWithoutAPositionClearOfTheOnesWithOne()
+	public void Import_NodesWithAndWithoutPosition_KeepsThemApart()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import(
 			"@startuml\n'@position B [60, 60]\nclass A\nclass B\n@enduml"
@@ -204,7 +204,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void KeepsBigImportedNodesApartByTheirEstimatedSize()
+	public void Import_BigNodes_KeepsThemApartByEstimatedSize()
 	{
 		string members = string.Join(
 			"\n",
@@ -226,7 +226,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void ReadsBackThePositionsItsOwnExporterWrote()
+	public void Import_PositionComments_ReadsPositions()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import(
 			"@startuml\n'@position Foo [120, 340]\nclass Foo\n@enduml"
@@ -236,7 +236,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void DropsATypeTheGodoUmlLanguageCannotSpell()
+	public void Import_TypeGodoUMLCannotSpell_DropsType()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import(
 			"@startuml\nclass A {\n  + weird : <<what>>\n}\n@enduml"
@@ -247,7 +247,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void HasNothingToSayAboutACompleteImport()
+	public void DescribeSkippedLines_CompleteImport_ReturnsNull()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import("@startuml\nclass A\n@enduml");
 
@@ -259,13 +259,13 @@ public class PlantUMLImporterTests
 	[InlineData("")]
 	[InlineData("@startuml\n@enduml")]
 	[InlineData("@startuml\nskinparam monochrome true\n@enduml")]
-	public void FindsNothingToImportWithoutNodes(string source)
+	public void Import_NoNodes_IsEmpty(string source)
 	{
 		Assert.True(PlantUMLImporter.Import(source).IsEmpty);
 	}
 
 	[Fact]
-	public void ListsTheLinesAnImportLeavesOut()
+	public void DescribeSkippedLines_SkippedLines_ListsThem()
 	{
 		PlantUMLImportResult result = PlantUMLImporter.Import(
 			"@startuml\nclass A\nfoo bar baz\n@enduml"
@@ -278,7 +278,7 @@ public class PlantUMLImporterTests
 	}
 
 	[Fact]
-	public void ShortensALongListOfSkippedLines()
+	public void DescribeSkippedLines_MoreLinesThanMaxListed_ShortensList()
 	{
 		string source = "@startuml\nclass A\n" + string.Concat(Enumerable.Repeat("foo bar baz\n", 5)) + "@enduml";
 		PlantUMLImportResult result = PlantUMLImporter.Import(source);
