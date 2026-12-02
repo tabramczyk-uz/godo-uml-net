@@ -190,7 +190,7 @@ You can also start the Godot project manager, choose **Import**, and select the 
 
 ### Running the tests
 
-The unit tests are an xUnit project in `tests/GodoUML.Tests`. They exercise the model, the DSL parser and writer, and the PlantUML import/export directly, so they do not need Godot:
+The unit tests are an xUnit project in `tests/GodoUML.Tests`. They exercise the class and sequence diagram models, parsers and code writers, the automatic layout, and the PlantUML import/export directly, so they do not need Godot:
 
 ```bash
 dotnet test tests/GodoUML.Tests
