@@ -14,7 +14,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void RenamesTheDeclarationAndEveryRelationship()
+	public void RenameNode_NodeWithRelationships_RenamesDeclarationAndEveryRelationship()
 	{
 		string code = "class Foo\nclass Bar\nFoo --> Bar\nBar --> Foo";
 		UMLDiagram diagram = Parse(code);
@@ -25,7 +25,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void LeavesNamesThatMerelyContainTheOldNameAlone()
+	public void RenameNode_NamesContainingOldName_LeavesThemAlone()
 	{
 		string code = "class Foo\nclass FooBar\nFoo --> FooBar";
 		UMLDiagram diagram = Parse(code);
@@ -36,7 +36,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void RenamingKeepsComentsSpacingAndMultiplicities()
+	public void RenameNode_CommentsSpacingAndMultiplicities_KeepsThem()
 	{
 		string code = "class  Foo   // the source\nclass Bar\nFoo \"1\" *-- \"*\" Bar : owns // link";
 		UMLDiagram diagram = Parse(code);
@@ -50,7 +50,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void RewritesAnExistingPosition()
+	public void SetNodePosition_ExistingPosition_RewritesIt()
 	{
 		string code = "class Foo\n\tposition: [1, 2]\nclass Bar";
 		UMLDiagram diagram = Parse(code);
@@ -61,7 +61,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void InsertsAPositionBelowTheDeclarationWhenThereIsNone()
+	public void SetNodePosition_NoPosition_InsertsItBelowDeclaration()
 	{
 		string code = "class Foo\n\t+ field: Integer\nclass Bar";
 		UMLDiagram diagram = Parse(code);
@@ -72,7 +72,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void KeepsTheCommentOnAPositionLineItRewrites()
+	public void SetNodePosition_CommentOnPositionLine_KeepsComment()
 	{
 		string code = "class Foo\n\tposition: [1, 2] // placed by hand";
 		UMLDiagram diagram = Parse(code);
@@ -83,7 +83,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void MovesSeveralNodesInOneRewrite()
+	public void SetNodePositions_SeveralNodes_MovesThemInOneRewrite()
 	{
 		string code = "class A // first\nclass B\n\tposition: [1, 2]\nclass C\n\tposition: [3, 4]\nA --> B";
 		UMLDiagram diagram = Parse(code);
@@ -109,7 +109,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void RemovesOnlyThePositionLinesOfTheNodesAskedFor()
+	public void RemoveNodePositions_SomeNodes_RemovesOnlyTheirPositionLines()
 	{
 		string code = string.Join(
 			"\n",
@@ -138,7 +138,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void ResettingANodeWithoutAPositionLeavesTheCodeAlone()
+	public void RemoveNodePositions_NodeWithoutPosition_LeavesCodeAlone()
 	{
 		string code = "class A\n\t+ field: Integer\nclass B\n\tposition: [3, 4]";
 		UMLDiagram diagram = Parse(code);
@@ -148,7 +148,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void MovingNoNodesLeavesTheCodeAlone()
+	public void SetNodePositions_NoNodes_LeavesCodeAlone()
 	{
 		string code = "class A\n\tposition: [1, 2]";
 
@@ -156,7 +156,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void WritesPositionsWithAnInvariantDecimalPoint()
+	public void SetNodePosition_FractionalPosition_WritesInvariantDecimalPoint()
 	{
 		string code = "class Foo";
 		UMLDiagram diagram = Parse(code);
@@ -167,7 +167,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void AppendsANewNodeWithItsPosition()
+	public void AddNode_NewNode_AppendsItWithPosition()
 	{
 		string added = UMLCodeWriter.AddNode(
 			"class Foo\n",
@@ -180,7 +180,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void AppendsANewNodeToCodeThatDoesNotEndWithANewline()
+	public void AddNode_CodeWithoutTrailingNewline_AppendsNodeOnNewLine()
 	{
 		string added = UMLCodeWriter.AddNode("class Foo", UMLNodeType.Node, "N", Vector2.Zero);
 
@@ -188,7 +188,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void RemovesADeclarationItsBodyAndItsRelationships()
+	public void RemoveNode_Node_RemovesDeclarationBodyAndRelationships()
 	{
 		string code = string.Join(
 			"\n",
@@ -208,7 +208,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void RemovesSeveralNodesAndEveryRelationshipTouchingThem()
+	public void RemoveNodes_SeveralNodes_RemovesThemAndEveryRelationshipTouchingThem()
 	{
 		string code = string.Join(
 			"\n",
@@ -233,7 +233,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void AppendsARelationshipInTheSpellingTheParserReadsBack()
+	public void AddRelationship_NewRelationship_AppendsSpellingParserReadsBack()
 	{
 		UMLDiagram diagram = Parse("class Foo\nclass Bar");
 
@@ -252,7 +252,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void RemovesOnlyTheRelationshipLineItWasAskedFor()
+	public void RemoveRelationship_Relationship_RemovesOnlyItsLine()
 	{
 		string code = "class A\nclass B\nA --> B\nA <-- B";
 		UMLDiagram diagram = Parse(code);
@@ -263,7 +263,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void SwapsAnOperatorAndLeavesTheRestOfTheLineAlone()
+	public void SetRelationshipType_Relationship_SwapsOperatorAndLeavesRestOfLine()
 	{
 		string code = "class A\nclass B\nA \"1\" --> \"*\" B : uses // note";
 		UMLDiagram diagram = Parse(code);
@@ -279,7 +279,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void ReturnsTheCodeUnchangedWhenTheNodeIsNotInIt()
+	public void SetNodePositionAndRemoveNode_NodeNotInCode_LeavesCodeUnchanged()
 	{
 		string code = "class Foo";
 		var stranger = new UMLClass("Ghost");
@@ -289,7 +289,7 @@ public class UMLCodeWriterTests
 	}
 
 	[Fact]
-	public void FindsTheDeclarationAgainWhenTheRecordedLineNoLongerMatches()
+	public void SetNodePosition_StaleSourceLine_FindsDeclarationByName()
 	{
 		UMLDiagram diagram = Parse("class Foo");
 		diagram.Nodes[0].SourceLine = 42;
