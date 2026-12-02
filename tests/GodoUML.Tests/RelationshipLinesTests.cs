@@ -5,8 +5,9 @@ using Xunit;
 namespace GodoUML.Tests;
 
 /// <summary>
-/// The engine-free side of <see cref="RelationshipLines"/>: where lines run
-/// and which one a point picks. Drawing needs Godot and is checked by hand.
+/// The engine-free side of <see cref="RelationshipLines"/>: where lines run,
+/// which one a point picks, and where its texts go. Drawing needs Godot and is
+/// checked by hand.
 /// </summary>
 public class RelationshipLinesTests
 {
@@ -127,5 +128,87 @@ public class RelationshipLinesTests
 	public void PicksNothingFartherThanTheGivenDistance()
 	{
 		Assert.Null(TriangleLines.GetRelationshipAt(Triangle.Relationships, new Vector2(200.0f, 32.0f), 6.0f));
+	}
+
+	/// <summary>Every text measures 8 wide per character and 14 high.</summary>
+	private static Vector2 Measure(string text)
+	{
+		return new Vector2(8.0f * text.Length, 14.0f);
+	}
+
+	private static readonly Rect2 Left = new(0.0f, 0.0f, 100.0f, 50.0f);
+	private static readonly Rect2 Right = new(300.0f, 0.0f, 100.0f, 50.0f);
+
+	/// <summary>
+	/// The texts of the diagram's only relationship, with A and B placed at the
+	/// given boxes.
+	/// </summary>
+	private static Dictionary<string, Rect2> TextBoxes(string code, Rect2 a, Rect2 b)
+	{
+		UMLDiagram diagram = Parse(code);
+		RelationshipLines lines = LinesBetween(new() { ["A"] = a, ["B"] = b });
+		var boxes = new Dictionary<string, Rect2>();
+		foreach ((string text, Rect2 box) in lines.GetTextBoxes(diagram.Relationships[0], Measure))
+		{
+			boxes.Add(text, box);
+		}
+
+		return boxes;
+	}
+
+	[Fact]
+	public void CentresTheLabelAboveTheMiddleOfTheLine()
+	{
+		// The line runs along y = 25 from x = 100 to 300.
+		Rect2 label = TextBoxes("class A\nclass B\nA --> B : owns\n", Left, Right)["owns"];
+
+		Assert.Equal(new Vector2(32.0f, 14.0f), label.Size);
+		Assert.Equal(200.0f, label.GetCenter().X, 4);
+		Assert.True(label.End.Y <= 25.0f - 4.0f + 0.001f);
+	}
+
+	[Fact]
+	public void KeepsTheTextsAboveTheLineWhenTheNodesSwapPlaces()
+	{
+		const string Code = "class A\nclass B\nA \"1\" <--> \"0..*\" B : owns\n";
+
+		Dictionary<string, Rect2> leftToRight = TextBoxes(Code, Left, Right);
+		Dictionary<string, Rect2> rightToLeft = TextBoxes(Code, Right, Left);
+
+		Assert.Equal(leftToRight["owns"], rightToLeft["owns"]);
+		foreach (Dictionary<string, Rect2> boxes in new[] { leftToRight, rightToLeft })
+		{
+			Assert.Equal(3, boxes.Count);
+			Assert.All(boxes.Values, box => Assert.True(box.End.Y <= 25.0f - 4.0f + 0.001f, $"{box} is not above"));
+		}
+	}
+
+	[Fact]
+	public void PutsEachMultiplicityPastItsEndingAndClearOfItsNode()
+	{
+		// An arrowhead at each end, each 16 long.
+		const string Code = "class A\nclass B\nA \"1\" <--> \"0..*\" B\n";
+
+		Dictionary<string, Rect2> leftToRight = TextBoxes(Code, Left, Right);
+		Assert.True(leftToRight["1"].Position.X >= 100.0f + 16.0f + 4.0f - 0.001f);
+		Assert.True(leftToRight["0..*"].End.X <= 300.0f - 16.0f - 4.0f + 0.001f);
+
+		Dictionary<string, Rect2> rightToLeft = TextBoxes(Code, Right, Left);
+		Assert.True(rightToLeft["1"].End.X <= 300.0f - 16.0f - 4.0f + 0.001f);
+		Assert.True(rightToLeft["0..*"].Position.X >= 100.0f + 16.0f + 4.0f - 0.001f);
+	}
+
+	[Fact]
+	public void StartsAMultiplicityAMarginFromAnEndWithoutAnEnding()
+	{
+		Rect2 box = TextBoxes("class A\nclass B\nA \"1\" -- B\n", Left, Right)["1"];
+
+		Assert.Equal(100.0f + 4.0f, box.Position.X, 4);
+	}
+
+	[Fact]
+	public void PlacesNoTextsWithoutALine()
+	{
+		Assert.Empty(TextBoxes("class A\nclass B\nA \"1\" --> \"2\" B : owns\n", Left, Left));
 	}
 }

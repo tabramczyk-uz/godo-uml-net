@@ -117,32 +117,69 @@ public class RelationshipLines
 		DrawEnding(canvas, relationship.FromEnding, fromEdge, direction, color, background);
 		DrawEnding(canvas, relationship.ToEnding, toEdge, -direction, color, background);
 
-		Vector2 perpendicular = new(-direction.Y, direction.X);
+		Font font = canvas.GetThemeDefaultFont();
+		int fontSize = canvas.GetThemeDefaultFontSize();
+		Vector2 Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, fontSize);
+
+		foreach ((string text, Rect2 box) in GetTextBoxes(relationship, Measure))
+		{
+			Vector2 baseline = box.Position + Vector2.Down * font.GetAscent(fontSize);
+			canvas.DrawString(font, baseline, text, HorizontalAlignment.Left, -1, fontSize, color);
+		}
+	}
+
+	/// <summary>
+	/// Where a relationship's label and multiplicities go, each with the box
+	/// it fills: the label centred beside the middle of the line, each
+	/// multiplicity beside its end, past the ending and clear of the node.
+	/// <paramref name="measure"/> gives the size of a text as drawn. Empty
+	/// texts, and every text of a relationship with no line, are left out.
+	/// </summary>
+	public List<(string Text, Rect2 Box)> GetTextBoxes(UMLRelationship relationship, Func<string, Vector2> measure)
+	{
+		var boxes = new List<(string Text, Rect2 Box)>();
+		if (!TryGetEdges(relationship, out Vector2 fromEdge, out Vector2 toEdge))
+		{
+			return boxes;
+		}
+
+		Vector2 direction = (toEdge - fromEdge).Normalized();
 
 		if (!string.IsNullOrEmpty(relationship.Label))
 		{
-			DrawText(canvas, relationship.Label, (fromEdge + toEdge) / 2.0f + perpendicular * LabelMargin, color);
+			Vector2 size = measure(relationship.Label);
+			boxes.Add(
+				(relationship.Label, UMLGeometry.PlaceBesideLine(size, (fromEdge + toEdge) / 2.0f, direction, LabelMargin))
+			);
 		}
 
 		if (!string.IsNullOrEmpty(relationship.FromMultiplicity))
 		{
-			DrawText(
-				canvas,
-				relationship.FromMultiplicity,
-				fromEdge + direction * (fromEndingLength + LabelMargin) + perpendicular * LabelMargin,
-				color
+			Rect2 box = UMLGeometry.PlaceAtLineEnd(
+				measure(relationship.FromMultiplicity),
+				fromEdge,
+				direction,
+				getRect(relationship.From),
+				GetEndingLength(relationship.FromEnding),
+				LabelMargin
 			);
+			boxes.Add((relationship.FromMultiplicity, box));
 		}
 
 		if (!string.IsNullOrEmpty(relationship.ToMultiplicity))
 		{
-			DrawText(
-				canvas,
-				relationship.ToMultiplicity,
-				toEdge - direction * (toEndingLength + LabelMargin) + perpendicular * LabelMargin,
-				color
+			Rect2 box = UMLGeometry.PlaceAtLineEnd(
+				measure(relationship.ToMultiplicity),
+				toEdge,
+				-direction,
+				getRect(relationship.To),
+				GetEndingLength(relationship.ToEnding),
+				LabelMargin
 			);
+			boxes.Add((relationship.ToMultiplicity, box));
 		}
+
+		return boxes;
 	}
 
 	/// <summary>
@@ -189,13 +226,6 @@ public class RelationshipLines
 		{
 			DrawEnding(canvas, type.GetEnding(), end, -direction, color, background);
 		}
-	}
-
-	private static void DrawText(Control canvas, string text, Vector2 position, Color color)
-	{
-		Font font = canvas.GetThemeDefaultFont();
-		int fontSize = canvas.GetThemeDefaultFontSize();
-		canvas.DrawString(font, position, text, HorizontalAlignment.Left, -1, fontSize, color);
 	}
 
 	/// <summary>
