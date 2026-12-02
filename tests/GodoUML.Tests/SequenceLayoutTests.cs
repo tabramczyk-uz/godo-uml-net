@@ -30,7 +30,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void PutsParticipantsLeftToRightInDeclarationOrder()
+	public void GetLifelineX_SeveralParticipants_PutsThemLeftToRightInDeclarationOrder()
 	{
 		SequenceLayout layout = Lay("participant B\nactor A\nparticipant C\n");
 
@@ -41,7 +41,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void StandsEveryHeadOnTheLineWhereTheLifelinesStart()
+	public void GetHeadRect_EveryParticipant_StandsHeadWhereLifelinesStart()
 	{
 		SequenceLayout layout = Lay("participant A\nactor B\n");
 
@@ -52,7 +52,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void KeepsLongNamesFromOverlapping()
+	public void GetHeadRect_LongNames_KeepsHeadsFromOverlapping()
 	{
 		SequenceLayout layout = Lay("participant AVeryLongParticipantName\nparticipant AnotherVeryLongName\n");
 
@@ -60,7 +60,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void WidensTheGapForALongLabel()
+	public void GetLifelineX_LongLabel_WidensGap()
 	{
 		string label = new('x', 40);
 		SequenceLayout plain = Lay("participant A\nparticipant B\nA -> B\n");
@@ -71,7 +71,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void LeavesRoomForASelfMessageLabelBeforeTheNextLifeline()
+	public void GetLabelRect_SelfMessageLabel_EndsBeforeNextLifeline()
 	{
 		string label = new('x', 30);
 		SequenceLayout layout = Lay($"participant A\nparticipant B\nA -> A : {label}\n");
@@ -80,7 +80,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void PutsMessagesTopToBottomInSourceOrder()
+	public void GetMessageY_SeveralMessages_PutsThemTopToBottomInSourceOrder()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nB -> A\nA -> B\nA ->> B\n");
 
@@ -91,7 +91,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void GivesASelfMessageATallerRow()
+	public void GetMessageY_SelfMessage_GivesItTallerRow()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA ->> B\nA ->> A\nA ->> B\nA ->> B\n");
 
@@ -101,7 +101,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void RunsAMessageFromItsSenderToItsReceiver()
+	public void GetMessagePath_Message_RunsFromSenderToReceiver()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nB ->> A\n");
 
@@ -114,7 +114,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void LoopsASelfMessageBackToItsLifelineFurtherDown()
+	public void GetMessagePath_SelfMessage_LoopsBackToLifelineFurtherDown()
 	{
 		SequenceLayout layout = Lay("participant A\nA ->> A\n");
 
@@ -127,7 +127,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void RunsAnActivationFromItsCallToItsReply()
+	public void GetActivationRect_AnsweredCall_RunsFromCallToReply()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B\nB --> A\n");
 
@@ -139,7 +139,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void RunsAnUnansweredActivationToTheEndOfTheLifeline()
+	public void GetActivationRect_UnansweredCall_RunsToEndOfLifeline()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B\n");
 
@@ -147,7 +147,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void ShiftsANestedActivationRight()
+	public void GetActivationRect_NestedActivation_ShiftsItRight()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B\nB -> B\n");
 
@@ -158,7 +158,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void EndsArrowsAtTheActivationBars()
+	public void GetMessagePath_ActivationBars_EndsArrowsAtThem()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B\nB --> A\n");
 
@@ -169,7 +169,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void CentresALabelAboveItsArrow()
+	public void GetLabelRect_Message_CentresLabelAboveArrow()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B : order\n");
 
@@ -181,7 +181,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void BoundsCoverTheHeadsAndLifelines()
+	public void Bounds_Diagram_CoversHeadsAndLifelines()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B\n");
 
@@ -192,13 +192,13 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void AnEmptyDiagramHasNoBounds()
+	public void Bounds_EmptyDiagram_IsNull()
 	{
 		Assert.Null(Lay("").Bounds);
 	}
 
 	[Fact]
-	public void PicksAParticipantByItsHead()
+	public void GetParticipantAt_Head_ReturnsParticipant()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\n");
 
@@ -207,7 +207,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void PicksALifelineNearTheClick()
+	public void GetLifelineAt_PointNearLifeline_ReturnsLifeline()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B\n");
 		float y = layout.LifelineBottom - 1.0f;
@@ -219,7 +219,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void PicksAMessageByItsArrowOrItsLabel()
+	public void GetMessageAt_ArrowOrLabel_ReturnsMessage()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B : first\nB --> A\n");
 		float middleX = (layout.GetLifelineX(0) + layout.GetLifelineX(1)) / 2.0f;
@@ -230,7 +230,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void PicksASelfMessageByItsLoop()
+	public void GetMessageAt_SelfMessageLoop_ReturnsMessage()
 	{
 		SequenceLayout layout = Lay("participant A\nA ->> A\n");
 		IReadOnlyList<Vector2> path = layout.GetMessagePath(0);
@@ -243,7 +243,7 @@ public class SequenceLayoutTests
 	[Theory]
 	[InlineData(0.0f, 0)]
 	[InlineData(1000.0f, 2)]
-	public void InsertsANewMessageByHeight(float y, int expected)
+	public void GetInsertIndex_HeightAboveOrBelowMessages_ReturnsFirstOrLastIndex(float y, int expected)
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B\nB --> A\n");
 
@@ -251,7 +251,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void InsertsANewMessageBetweenTheMessagesAroundIt()
+	public void GetInsertIndex_HeightBetweenMessages_ReturnsIndexBetweenThem()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA -> B\nB --> A\n");
 		float between = (layout.GetMessageY(0) + layout.GetMessageY(1)) / 2.0f;
@@ -260,7 +260,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void DropsADraggedParticipantAmongTheOthersByItsX()
+	public void GetParticipantDropIndex_DraggedParticipant_ReturnsIndexByX()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nparticipant C\n");
 		float betweenBAndC = (layout.GetLifelineX(1) + layout.GetLifelineX(2)) / 2.0f;
@@ -272,7 +272,7 @@ public class SequenceLayoutTests
 	}
 
 	[Fact]
-	public void DropsADraggedMessageAmongTheOthersByItsHeight()
+	public void GetMessageDropIndex_DraggedMessage_ReturnsIndexByHeight()
 	{
 		SequenceLayout layout = Lay("participant A\nparticipant B\nA ->> B\nB ->> A\nA ->> B\n");
 
