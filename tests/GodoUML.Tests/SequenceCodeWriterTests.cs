@@ -39,7 +39,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void AddsAParticipantBelowTheLastDeclaration()
+	public void AddParticipant_ExistingDeclarations_AddsItBelowLastDeclaration()
 	{
 		string code = Header + "participant A\nparticipant B\nA -> B\n";
 
@@ -50,7 +50,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void AddsTheFirstParticipantAtTheEnd()
+	public void AddParticipant_NoDeclarations_AddsItAtEnd()
 	{
 		string code = Header + "// a shop\n";
 
@@ -64,7 +64,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void AddingToCodeWithoutAFinalNewlineAppendsALine()
+	public void AddParticipant_CodeWithoutFinalNewline_AppendsLine()
 	{
 		string added = SequenceCodeWriter.AddParticipant(
 			"diagram sequence",
@@ -76,7 +76,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void RenamesTheDeclarationAndEveryMessage()
+	public void RenameParticipant_ParticipantWithMessages_RenamesDeclarationAndEveryMessage()
 	{
 		string code = Header + "participant A\nparticipant B\nA -> B : ask\nB --> A\nA -> A";
 		SequenceDiagram diagram = Parse(code);
@@ -90,7 +90,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void RenamingKeepsCommentsSpacingAndLongerNames()
+	public void RenameParticipant_CommentsSpacingAndLongerNames_KeepsThem()
 	{
 		string code =
 			Header + "actor  A   // the user\nparticipant AB\nA->>AB:go // first\nAB  -->  A";
@@ -106,7 +106,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void RenamingLeavesTheDiagramHeaderAlone()
+	public void RenameParticipant_DiagramHeader_LeavesItAlone()
 	{
 		string code = Header + "participant sequence\nparticipant B\nsequence -> B";
 		SequenceDiagram diagram = Parse(code);
@@ -117,7 +117,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void RemovesAParticipantWithAllItsMessages()
+	public void RemoveParticipant_ParticipantWithMessages_RemovesItWithAllItsMessages()
 	{
 		string code =
 			Header
@@ -131,7 +131,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void RemovingAParticipantThatIsNotThereChangesNothing()
+	public void RemoveParticipant_ParticipantNotInCode_ChangesNothing()
 	{
 		string code = Header + "participant A";
 
@@ -144,7 +144,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void FindsAParticipantByNameWhenItsSourceLineIsStale()
+	public void RemoveParticipant_StaleSourceLine_FindsParticipantByName()
 	{
 		SequenceDiagram diagram = Parse(Header + "participant A\nparticipant B\nA -> B");
 		string code = Header + "// moved down\nparticipant A\nparticipant B\nA -> B";
@@ -155,7 +155,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void MovingAParticipantLeftPutsItsDeclarationAboveTheOneItPasses()
+	public void MoveParticipant_Left_PutsDeclarationAboveOneItPasses()
 	{
 		string code = Header + "participant A\nparticipant B\nactor C // me\nA -> C";
 		SequenceDiagram diagram = Parse(code);
@@ -171,7 +171,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void MovingAParticipantRightComesToMovingItsLineDown()
+	public void MoveParticipant_Right_MovesItsLineDown()
 	{
 		string code = Header + "participant A\nparticipant B\nparticipant C\nA -> C";
 		SequenceDiagram diagram = Parse(code);
@@ -187,7 +187,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void MovingAParticipantRightNeverPutsItBelowItsMessages()
+	public void MoveParticipant_RightPastMessages_NeverPutsItBelowItsMessages()
 	{
 		string code = Header + "participant A\nparticipant B\nA -> B\nparticipant C\nB -> C";
 		SequenceDiagram diagram = Parse(code);
@@ -212,7 +212,7 @@ public class SequenceCodeWriterTests
 	[InlineData(1)]
 	[InlineData(-1)]
 	[InlineData(2)]
-	public void MovingAParticipantToItsOwnOrAMissingIndexChangesNothing(int newIndex)
+	public void MoveParticipant_OwnOrMissingIndex_ChangesNothing(int newIndex)
 	{
 		string code = Header + "participant A\nparticipant B";
 		SequenceDiagram diagram = Parse(code);
@@ -228,7 +228,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void InsertsAMessageAboveTheOneAtItsIndex()
+	public void InsertMessage_IndexOfExistingMessage_InsertsItAboveThatMessage()
 	{
 		string code = Header + "participant A\nparticipant B\nA -> B : one\nB --> A : two";
 		SequenceDiagram diagram = Parse(code);
@@ -250,7 +250,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void InsertsAMessageAtTheEndBelowTheLastMessage()
+	public void InsertMessage_IndexPastLastMessage_InsertsItBelowLastMessage()
 	{
 		string code = Header + "participant A\nparticipant B\nA -> B\n// the end\n";
 		SequenceDiagram diagram = Parse(code);
@@ -271,7 +271,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void InsertsTheFirstMessageAtTheEnd()
+	public void InsertMessage_NoMessages_InsertsItAtEnd()
 	{
 		string code = Header + "participant A\nparticipant B\n";
 		SequenceDiagram diagram = Parse(code);
@@ -290,7 +290,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void InsertingAboveADeclarationLiftsTheDeclarationsInBetween()
+	public void InsertMessage_AboveDeclarationItNeeds_LiftsDeclarationsInBetween()
 	{
 		string code =
 			Header + "participant A\nA -> A\nparticipant B\nA -> B\nparticipant C\nB -> C";
@@ -315,7 +315,7 @@ public class SequenceCodeWriterTests
 	[Theory]
 	[InlineData(-1)]
 	[InlineData(2)]
-	public void InsertingAtAMissingIndexChangesNothing(int index)
+	public void InsertMessage_MissingIndex_ChangesNothing(int index)
 	{
 		string code = Header + "participant A\nA -> A";
 		SequenceDiagram diagram = Parse(code);
@@ -333,7 +333,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void RemovesTheLineTheMessageWasParsedFrom()
+	public void RemoveMessage_Message_RemovesLineItWasParsedFrom()
 	{
 		string code = Header + "participant A\nparticipant B\nA -> B\nA -> B // second\nB --> A";
 		SequenceDiagram diagram = Parse(code);
@@ -344,7 +344,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void FindsAMessageByItsContentWhenItsSourceLineIsStale()
+	public void RemoveMessage_StaleSourceLine_FindsMessageByContent()
 	{
 		SequenceDiagram diagram = Parse(
 			Header + "participant A\nparticipant B\nA -> B : x\nB --> A"
@@ -357,7 +357,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void RemovingAMessageThatIsNotThereChangesNothing()
+	public void RemoveMessage_MessageNotInCode_ChangesNothing()
 	{
 		SequenceDiagram diagram = Parse(Header + "participant A\nA -> A : x");
 		string code = Header + "participant A\nA -> A : y";
@@ -366,7 +366,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void MovesAMessageDownWithItsComment()
+	public void MoveMessage_Down_MovesItWithItsComment()
 	{
 		string code =
 			Header
@@ -383,7 +383,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void MovesAMessageToTheEnd()
+	public void MoveMessage_ToEnd_MovesItBelowLastMessage()
 	{
 		string code = Header + "participant A\nA -> A : one\nA -> A : two\n// the end";
 		SequenceDiagram diagram = Parse(code);
@@ -394,7 +394,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void MovesAMessageUp()
+	public void MoveMessage_Up_MovesItAbovePreviousMessage()
 	{
 		string code = Header + "participant A\nparticipant B\nA -> B : one\n\nB --> A : two";
 		SequenceDiagram diagram = Parse(code);
@@ -405,7 +405,7 @@ public class SequenceCodeWriterTests
 	}
 
 	[Fact]
-	public void MovingAMessageAboveADeclarationItNeedsLiftsTheDeclaration()
+	public void MoveMessage_AboveDeclarationItNeeds_LiftsDeclaration()
 	{
 		string code = Header + "participant A\nparticipant B\nA -> B\nparticipant C\nA -> C";
 		SequenceDiagram diagram = Parse(code);
@@ -420,7 +420,7 @@ public class SequenceCodeWriterTests
 	[InlineData(0)]
 	[InlineData(-1)]
 	[InlineData(2)]
-	public void MovingAMessageToItsOwnOrAMissingIndexChangesNothing(int newIndex)
+	public void MoveMessage_OwnOrMissingIndex_ChangesNothing(int newIndex)
 	{
 		string code = Header + "participant A\nA -> A : one\nA -> A : two";
 		SequenceDiagram diagram = Parse(code);
