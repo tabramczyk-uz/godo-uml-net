@@ -130,10 +130,10 @@ The sequence canvas selects one participant or message at a time. It has no box 
 
 ### Files and PlantUML
 
-The **File** menu has **New** (`Ctrl+N`), **Open…** (`Ctrl+O`), **Save** (`Ctrl+S`) and **Save As…** (`Ctrl+Shift+S`). Diagrams are saved as `.guml` text files, and the app asks before discarding unsaved changes.
+The **File** menu has **New**, **Open…** (`Ctrl+O`), **Save** (`Ctrl+S`) and **Save As…** (`Ctrl+Shift+S`). **New** is a submenu: **Class Diagram** (`Ctrl+N`) starts with empty text, and **Sequence Diagram** starts with the single line `diagram sequence`. Diagrams are saved as `.guml` text files, and the app asks before discarding unsaved changes.
 
-- **Export to PlantUML…** shows the diagram as PlantUML code, with a **Copy** button that puts it on the clipboard.
-- **Import from PlantUML…** takes PlantUML code pasted from `@startuml` to `@enduml` and opens it as a new diagram. If some lines cannot be imported, the dialog lists them and offers **Import Anyway**.
+- **Export to PlantUML…** shows the diagram as PlantUML code, with a **Copy** button that puts it on the clipboard. Both kinds of diagram can be exported. The `diagram` line is left out, and a class diagram's `position:` lines become `'@position` comments, which a later import reads back.
+- **Import from PlantUML…** takes PlantUML code pasted from `@startuml` to `@enduml` and opens it as a new diagram. A PlantUML sequence diagram opens as a sequence diagram, and participants it only mentions in messages are declared for you. Anything else opens as a class diagram. If some lines cannot be imported (for example `alt`/`loop` fragments), the dialog lists them and offers **Import Anyway**.
 
 ## Building from source
 
