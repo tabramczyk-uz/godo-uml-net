@@ -22,7 +22,7 @@ public class SequenceParserTests
 	}
 
 	[Fact]
-	public void EmptyCodeIsAnEmptyDiagram()
+	public void Parse_EmptyCode_ReturnsEmptyDiagram()
 	{
 		SequenceDiagram diagram = ParseOrFail("");
 
@@ -31,7 +31,7 @@ public class SequenceParserTests
 	}
 
 	[Fact]
-	public void ParticipantsKeepTheirDeclarationOrderKindAndLine()
+	public void Parse_Participants_KeepsDeclarationOrderKindAndLine()
 	{
 		SequenceDiagram diagram = ParseOrFail("participant Shop\n\nactor Customer\nparticipant Bank");
 
@@ -56,7 +56,7 @@ public class SequenceParserTests
 	[InlineData("A->B:pay", SequenceMessageKind.Synchronous)]
 	[InlineData("A->>B:pay", SequenceMessageKind.Asynchronous)]
 	[InlineData("A-->B:pay", SequenceMessageKind.Reply)]
-	public void ReadsEachMessageKind(string message, SequenceMessageKind expected)
+	public void Parse_EachMessageKind_ReadsKind(string message, SequenceMessageKind expected)
 	{
 		SequenceDiagram diagram = ParseOrFail("participant A\nparticipant B\n" + message);
 
@@ -69,7 +69,7 @@ public class SequenceParserTests
 	}
 
 	[Fact]
-	public void MessagesPointAtTheDeclaredParticipants()
+	public void Parse_Message_PointsAtDeclaredParticipants()
 	{
 		SequenceDiagram diagram = ParseOrFail("actor A\nparticipant B\nA -> B");
 
@@ -84,7 +84,7 @@ public class SequenceParserTests
 	[InlineData("A -> B :   pay the bill  ", "pay the bill")]
 	[InlineData("A -> B : total: 3", "total: 3")]
 	[InlineData("A -> B : pay // ignored", "pay")]
-	public void TheLabelIsOptionalAndTrimmed(string message, string expectedLabel)
+	public void Parse_MessageLabel_IsOptionalAndTrimmed(string message, string expectedLabel)
 	{
 		SequenceDiagram diagram = ParseOrFail("participant A\nparticipant B\n" + message);
 
@@ -95,7 +95,7 @@ public class SequenceParserTests
 	[InlineData("A -> A")]
 	[InlineData("A -> A : recalculate")]
 	[InlineData("A --> A")]
-	public void AMessageToItselfIsASelfMessage(string message)
+	public void Parse_MessageToItself_IsSelfMessage(string message)
 	{
 		SequenceDiagram diagram = ParseOrFail("participant A\n" + message);
 
@@ -105,7 +105,7 @@ public class SequenceParserTests
 	}
 
 	[Fact]
-	public void AMessageBetweenTwoParticipantsIsNotASelfMessage()
+	public void Parse_MessageBetweenTwoParticipants_IsNotSelfMessage()
 	{
 		SequenceDiagram diagram = ParseOrFail("participant A\nparticipant B\nA -> B");
 
@@ -113,7 +113,7 @@ public class SequenceParserTests
 	}
 
 	[Fact]
-	public void MessagesKeepSourceOrder()
+	public void Parse_Messages_KeepsSourceOrder()
 	{
 		SequenceDiagram diagram = ParseOrFail(
 			"participant A\nparticipant B\nA -> B : first\nB --> A : second\n// note\nA ->> B : third"
@@ -124,7 +124,7 @@ public class SequenceParserTests
 	}
 
 	[Fact]
-	public void DeclarationsMayFollowMessagesOfOtherParticipants()
+	public void Parse_DeclarationAfterOtherParticipantsMessages_AcceptsIt()
 	{
 		SequenceDiagram diagram = ParseOrFail(
 			"participant A\nparticipant B\nA -> B\nparticipant C\nB -> C"
@@ -135,7 +135,7 @@ public class SequenceParserTests
 	}
 
 	[Fact]
-	public void CommentsAndBlankLinesAreIgnored()
+	public void Parse_CommentsAndBlankLines_IgnoresThem()
 	{
 		SequenceDiagram diagram = ParseOrFail(
 			"// checkout\n\nparticipant A // the shop\n   \nparticipant B\nA -> B // pay"
@@ -146,7 +146,7 @@ public class SequenceParserTests
 	}
 
 	[Fact]
-	public void ParsesTheBodyOfAFileWhoseHeaderWasRemoved()
+	public void Parse_BodyWithHeaderRemoved_KeepsSourceLines()
 	{
 		string code = "// shop\ndiagram sequence\nparticipant A\nparticipant B\nA -> B";
 
@@ -167,7 +167,7 @@ public class SequenceParserTests
 	[InlineData("participant A\nparticipant B\nA => B", "Syntax error", 2)]
 	[InlineData("participant A\nparticipant B\nA -> B -> A", "Syntax error", 2)]
 	[InlineData("diagram sequence\nparticipant A", "Unknown declaration: diagram", 0)]
-	public void ReportsTheFirstErrorAndItsLine(string code, string expectedMessage, int expectedLine)
+	public void Parse_InvalidCode_ReportsFirstErrorAndItsLine(string code, string expectedMessage, int expectedLine)
 	{
 		SequenceParseResult result = ParseExpectingFailure(code);
 
@@ -176,7 +176,7 @@ public class SequenceParserTests
 	}
 
 	[Fact]
-	public void StopsAtTheFirstError()
+	public void Parse_SeveralErrors_StopsAtFirst()
 	{
 		SequenceParseResult result = ParseExpectingFailure("participant A\nA -> B\nA -> C");
 
@@ -188,7 +188,7 @@ public class SequenceParserTests
 	[InlineData(SequenceMessageKind.Synchronous)]
 	[InlineData(SequenceMessageKind.Asynchronous)]
 	[InlineData(SequenceMessageKind.Reply)]
-	public void GetOperatorIsReadBackAsTheSameMessageKind(SequenceMessageKind kind)
+	public void GetOperator_EachMessageKind_ReadsBackAsSameKind(SequenceMessageKind kind)
 	{
 		string messageOperator = SequenceSyntax.GetOperator(kind);
 
@@ -199,7 +199,7 @@ public class SequenceParserTests
 	[Theory]
 	[InlineData(SequenceParticipantKind.Participant)]
 	[InlineData(SequenceParticipantKind.Actor)]
-	public void GetKeywordIsReadBackAsTheSameParticipantKind(SequenceParticipantKind kind)
+	public void GetKeyword_EachParticipantKind_ReadsBackAsSameKind(SequenceParticipantKind kind)
 	{
 		string keyword = SequenceSyntax.GetKeyword(kind);
 
