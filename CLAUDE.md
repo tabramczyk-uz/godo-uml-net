@@ -141,11 +141,20 @@ The geometry and state that don't need the engine live in plain classes beside t
 
 ## Extending the model
 
-Adding a **node type** touches: the `UMLNodeType` enum (and `IsClassifier` if it has members), `NodeTypeKeywords` in `UMLSyntax`, a `UMLNode` subclass with a `ToContainer` override, the switch in `UMLNode.Create`, a container scene + script under `scenes/visual_editor/container/`, and the PlantUML importer/exporter (`PlantUMLSyntax`). Stereotype text lives in `UMLNotation.GetStereotype`.
+Adding a **diagram kind** (ADR-0001: a pipeline of its own, never a widened class or sequence model) touches:
+
+- `UMLDiagramKind` and its keyword in `UMLDiagramHeader` (`KindKeywords`). File → New gets an item from the enum automatically; check `UMLDiagramHeader.NewDiagramCode` gives the right starting text.
+- A new folder under `resources/` (as `resources/sequence/`), engine-free: the model, a `…Syntax` with its regexes, a parser returning a parse result with an error line, a code writer that follows the minimal-diff rule, and a generator. Tests for each.
+- A canvas scene and script under `scenes/` that reuses `CanvasCamera` as its `%World`, raises one event per edit, takes `null` in `RenderDiagram` to gray out, and keeps its engine-free geometry in a plain class.
+- A controller implementing `IDiagramController`, added to `Main.diagramControllers`, and the canvas added to `Main.tscn`.
+- One branch each in `PlantUMLDiagrams.Export` and `Import`, with that kind's own PlantUML importer, exporter and syntax.
+- A glossary entry in `CONTEXT.md` and a README section.
+
+Adding a **node type** touches: the `UMLNodeType` enum (and `IsClassifier` if it has members), `NodeTypeKeywords` in `UMLSyntax`, a `UMLNode` subclass and its case in `UMLNode.Create` (a plain `node` uses `UMLNode` itself, every classifier `UMLClass`), a container scene + script under `scenes/visual_editor/container/` and its case in `UMLNodeContainerFactory` (the model never loads a scene), its size estimate in `UMLNodeSize` (measured from the running app), and the PlantUML importer/exporter (`PlantUMLSyntax`). Stereotype text lives in `UMLNotation.GetStereotype`. The Add menu is filled from the enum automatically.
 
 Adding a **node property** touches: `UMLNodeProperty` + `NodePropertyKeywords`, a case in `UMLParser.ParseProperty`, a writer method in `UMLCodeWriter`, and `UMLCodeGenerator`.
 
-Adding a **relationship type** touches: `UMLRelationshipType` and its extensions (`GetEnding`, `IsDashed`), the operator symbols in `UMLSyntax` (`TryGetRelationship`/`GetOperator` must stay inverses), `DrawEnding` in `VisualEditor`, and the PlantUML modules. The Connect menus are filled from the enum automatically.
+Adding a **relationship type** touches: `UMLRelationshipType` and its extensions (`GetEnding`, `IsDashed`, `IsHierarchical`, which decides whether the layout puts one end above the other, and `FromEndings`, which both the DSL and PlantUML use to read arrows), the operator symbols in `UMLSyntax` (`TryGetRelationship`/`GetOperator` must stay inverses), `DrawEnding` and `GetEndingLength` in `RelationshipLines`, and the PlantUML modules. The Connect menus are filled from the enum automatically.
 
 Add tests for anything in the plain-C# layer.
 
