@@ -24,7 +24,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void ParsesAnEmptyDocument()
+	public void Parse_EmptyCode_ReturnsEmptyDiagram()
 	{
 		UMLDiagram diagram = ParseOrFail("");
 
@@ -42,7 +42,7 @@ public class UMLParserTests
 	[InlineData("enum Currency", UMLNodeType.Enum)]
 	[InlineData("usecase Withdraw", UMLNodeType.UseCase)]
 	[InlineData("actor Client", UMLNodeType.Actor)]
-	public void ParsesEveryNodeType(string code, UMLNodeType expected)
+	public void Parse_EachNodeType_ReadsType(string code, UMLNodeType expected)
 	{
 		UMLNode node = Assert.Single(ParseOrFail(code).Nodes);
 
@@ -51,7 +51,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void ClassifiersAreBackedByUmlClass()
+	public void Parse_Classifier_ReturnsUMLClass()
 	{
 		UMLDiagram diagram = ParseOrFail("class A\ninterface B\nabstract C\nenum D\nnode E");
 
@@ -60,7 +60,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void ParsesPosition()
+	public void Parse_Position_ReadsPosition()
 	{
 		UMLNode node = Assert.Single(ParseOrFail("class Foo\n\tposition: [10, -20.5]").Nodes);
 
@@ -68,7 +68,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void RecordsTheDeclarationLineOfEveryNode()
+	public void Parse_Nodes_RecordsDeclarationLines()
 	{
 		UMLDiagram diagram = ParseOrFail("// a comment\nclass A\n\tposition: [1, 2]\n\nclass B");
 
@@ -77,7 +77,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void ParsesAttributesWithAndWithoutTypes()
+	public void Parse_AttributesWithAndWithoutTypes_ReadsThem()
 	{
 		var account = (UMLClass)
 			Assert.Single(ParseOrFail("class Account\n\t- balance: Decimal\n\t+ owner\n").Nodes);
@@ -96,7 +96,7 @@ public class UMLParserTests
 	[InlineData("-", UMLVisibility.Private)]
 	[InlineData("#", UMLVisibility.Protected)]
 	[InlineData("~", UMLVisibility.Package)]
-	public void ParsesEveryVisibility(string symbol, UMLVisibility expected)
+	public void Parse_EachVisibility_ReadsVisibility(string symbol, UMLVisibility expected)
 	{
 		var node = (UMLClass)Assert.Single(ParseOrFail($"class A\n\t{symbol} field: Integer").Nodes);
 
@@ -104,7 +104,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void ParsesEnumerationLiteralsAsUntypedAttributes()
+	public void Parse_EnumLiterals_ReadsThemAsUntypedAttributes()
 	{
 		var currency = (UMLClass)Assert.Single(ParseOrFail("enum Currency\n\tPLN\n\tEUR").Nodes);
 
@@ -113,7 +113,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void ParsesMethodsWithArgumentsAndReturnTypes()
+	public void Parse_MethodWithArgumentsAndReturnType_ReadsThem()
 	{
 		var node = (UMLClass)
 			Assert.Single(ParseOrFail("class A\n\t+ transfer(amount: Decimal, to: Account): Boolean").Nodes);
@@ -127,7 +127,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void ParsesAMethodWithoutArgumentsOrVisibility()
+	public void Parse_MethodWithoutArgumentsOrVisibility_ReadsIt()
 	{
 		var node = (UMLClass)Assert.Single(ParseOrFail("class A\n\trun()").Nodes);
 
@@ -138,7 +138,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void DoesNotSplitAGenericArgumentTypeOnItsComma()
+	public void Parse_GenericArgumentType_DoesNotSplitOnItsComma()
 	{
 		var node = (UMLClass)
 			Assert.Single(ParseOrFail("class A\n\t+ store(entries: Map<String, Integer>)").Nodes);
@@ -149,7 +149,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void KeepsPositionAPropertyRatherThanAnAttribute()
+	public void Parse_PositionLine_ReadsPropertyNotAttribute()
 	{
 		var node = (UMLClass)Assert.Single(ParseOrFail("class A\n\tposition: [4, 5]").Nodes);
 
@@ -158,7 +158,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void AnUnknownKeyValueLineOnAClassIsAnAttribute()
+	public void Parse_UnknownKeyValueLineOnClass_ReadsAttribute()
 	{
 		var node = (UMLClass)Assert.Single(ParseOrFail("class A\n\tcolour: Red").Nodes);
 
@@ -169,7 +169,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void APropertyKeywordWithAVisibilityIsStillAnAttribute()
+	public void Parse_PropertyKeywordWithVisibility_ReadsAttribute()
 	{
 		var node = (UMLClass)Assert.Single(ParseOrFail("class A\n\t+ position: Vector2").Nodes);
 
@@ -195,7 +195,7 @@ public class UMLParserTests
 	[InlineData("A --o B", UMLRelationshipType.Aggregation, UMLRelationshipDirection.Forward)]
 	[InlineData("A *-- B", UMLRelationshipType.Composition, UMLRelationshipDirection.Backward)]
 	[InlineData("A --* B", UMLRelationshipType.Composition, UMLRelationshipDirection.Forward)]
-	public void ParsesEveryRelationshipOperator(
+	public void Parse_EachRelationshipOperator_ReadsTypeAndDirection(
 		string line,
 		UMLRelationshipType expectedType,
 		UMLRelationshipDirection expectedDirection
@@ -217,7 +217,7 @@ public class UMLParserTests
 	[InlineData("A >> B")]
 	[InlineData("A << B")]
 	[InlineData("A . B")]
-	public void StillAcceptsTheOperatorsTheLanguageStartedWith(string line)
+	public void Parse_OriginalLanguageOperator_ReadsRelationship(string line)
 	{
 		UMLDiagram diagram = ParseOrFail($"class A\nclass B\n{line}");
 
@@ -225,7 +225,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void ParsesMultiplicitiesAndLabels()
+	public void Parse_MultiplicitiesAndLabel_ReadsThem()
 	{
 		UMLDiagram diagram = ParseOrFail(
 			"class Order\nclass Item\nOrder \"1\" *-- \"0..*\" Item : contains"
@@ -239,7 +239,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void StripsCommentsBeforeParsing()
+	public void Parse_Comments_IgnoresThem()
 	{
 		UMLDiagram diagram = ParseOrFail(
 			"class A // the first one\n\tposition: [1, 2] // moved\n// stand-alone\nclass B"
@@ -262,13 +262,13 @@ public class UMLParserTests
 	[InlineData("actor A\n\trun()", "A 'actor' cannot have methods")]
 	[InlineData("class A\n\t???", "Invalid property or member syntax")]
 	[InlineData("!!!", "Syntax error")]
-	public void ReportsTheFirstError(string code, string expectedMessage)
+	public void Parse_InvalidCode_ReportsFirstError(string code, string expectedMessage)
 	{
 		Assert.Equal(expectedMessage, ParseExpectingFailure(code).ErrorMessage);
 	}
 
 	[Fact]
-	public void ReportsTheLineTheErrorIsOn()
+	public void Parse_InvalidCode_ReportsErrorLine()
 	{
 		UMLParseResult result = ParseExpectingFailure("class A\n\nclass B\n\nclass A");
 
@@ -277,7 +277,7 @@ public class UMLParserTests
 	}
 
 	[Fact]
-	public void ParsesACompleteClassDiagram()
+	public void Parse_CompleteClassDiagram_ReadsEverything()
 	{
 		UMLDiagram diagram = ParseOrFail(
 			string.Join(
