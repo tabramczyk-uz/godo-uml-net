@@ -112,6 +112,8 @@ Shop ->> Shop : log
 Shop --> User : receipt
 ```
 
+<img width="425" height="423" alt="obraz" src="https://github.com/user-attachments/assets/784ee194-d482-4911-9315-d1dc7bfc0a96" />
+
 - **Participants:** `participant Name` is drawn as a box, `actor Name` as a stick figure. They stand left to right in the order they are declared, each with a dashed lifeline below it. A participant must be declared before a message uses it.
 - **Messages:** `->` synchronous (filled arrowhead), `->>` asynchronous (open arrowhead), `-->` reply (dashed, open arrowhead), each followed by an optional label after `:`. Messages run top to bottom in the order they are written. A message from a participant to itself is drawn as a loop.
 - **Activation bars** are never written. They are worked out from the messages:
