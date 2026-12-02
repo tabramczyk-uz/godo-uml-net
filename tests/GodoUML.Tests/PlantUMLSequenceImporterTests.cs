@@ -16,7 +16,7 @@ public class PlantUMLSequenceImporterTests
 	}
 
 	[Fact]
-	public void ImportsDeclarationsInOrderWithTheirKinds()
+	public void Import_Declarations_ReadsParticipantsInOrderWithKinds()
 	{
 		PlantUMLSequenceImportResult result = Import(
 			"participant Shop",
@@ -49,7 +49,7 @@ public class PlantUMLSequenceImporterTests
 	[InlineData("A <-- B", "B Reply A")]
 	[InlineData("A -[#red]> B", "A Synchronous B")]
 	[InlineData("A -[#red]-> B", "A Reply B")]
-	public void ImportsEveryArrowItSupports(string line, string expected)
+	public void Import_SupportedArrow_ReadsMessage(string line, string expected)
 	{
 		PlantUMLSequenceImportResult result = Import("participant A", "participant B", line);
 
@@ -62,7 +62,7 @@ public class PlantUMLSequenceImporterTests
 	[InlineData("A ->x B")]
 	[InlineData("A - B")]
 	[InlineData("[-> A")]
-	public void WarnsAboutArrowsThatAreNotOneWayMessages(string line)
+	public void Import_ArrowNotOneWayMessage_Warns(string line)
 	{
 		PlantUMLSequenceImportResult result = Import("participant A", "participant B", line);
 
@@ -71,7 +71,7 @@ public class PlantUMLSequenceImporterTests
 	}
 
 	[Fact]
-	public void DeclaresParticipantsThatOnlyAppearInMessages()
+	public void Import_ParticipantOnlyInMessage_DeclaresParticipant()
 	{
 		PlantUMLSequenceImportResult result = Import(
 			"Alice -> Bob : hello",
@@ -96,7 +96,7 @@ public class PlantUMLSequenceImporterTests
 	}
 
 	[Fact]
-	public void TurnsNamesIntoIdentifiersAndFollowsAliases()
+	public void Import_NamesAndAliases_TurnsNamesIntoIdentifiersAndFollowsAliases()
 	{
 		PlantUMLSequenceImportResult result = Import(
 			"participant \"Online Shop\" as Shop",
@@ -122,7 +122,7 @@ public class PlantUMLSequenceImporterTests
 	}
 
 	[Fact]
-	public void ReadsSelfMessagesAndKeepsLabelsFreeOfComments()
+	public void Import_SelfMessage_ReadsItAndKeepsLabelFreeOfComments()
 	{
 		PlantUMLSequenceImportResult result = Import(
 			"participant Shop",
@@ -135,7 +135,7 @@ public class PlantUMLSequenceImporterTests
 	}
 
 	[Fact]
-	public void DerivesActivationsAndSkipsTheOnesWrittenOut()
+	public void Import_WrittenOutActivations_DerivesActivationsAndSkipsWrittenOnes()
 	{
 		PlantUMLSequenceImportResult result = Import(
 			"' a comment",
@@ -165,7 +165,7 @@ public class PlantUMLSequenceImporterTests
 	}
 
 	[Fact]
-	public void WarnsAboutFragmentsCreationAndDividersButKeepsTheMessagesInside()
+	public void Import_FragmentsCreationAndDividers_WarnsButKeepsMessagesInside()
 	{
 		PlantUMLSequenceImportResult result = Import(
 			"participant A",
@@ -195,7 +195,7 @@ public class PlantUMLSequenceImporterTests
 	[InlineData("actor User", "actor Admin", "User --> Admin")]
 	[InlineData("actor User", "activate User")]
 	[InlineData("participant A", "alt ok", "end")]
-	public void TakesForASequenceDiagramWhatPlantUmlWould(params string[] lines)
+	public void Import_WhatPlantUMLTakesForSequenceDiagram_IsSequenceDiagram(params string[] lines)
 	{
 		Assert.True(Import(lines).IsSequenceDiagram);
 	}
@@ -208,7 +208,7 @@ public class PlantUMLSequenceImporterTests
 	[InlineData("actor User", "User --> (Log in)")]
 	[InlineData("participant A", "A -up-> B")]
 	[InlineData("A -> B", "package Shop {", "}")]
-	public void LeavesClassAndUseCaseDiagramsToTheClassImporter(params string[] lines)
+	public void Import_ClassOrUseCaseDiagram_IsNotSequenceDiagram(params string[] lines)
 	{
 		Assert.False(Import(lines).IsSequenceDiagram);
 	}
@@ -217,13 +217,13 @@ public class PlantUMLSequenceImporterTests
 	[InlineData("")]
 	[InlineData("@startuml\n@enduml")]
 	[InlineData("@startuml\nskinparam monochrome true\n@enduml")]
-	public void FindsNothingToImportWithoutParticipants(string source)
+	public void Import_NoParticipants_IsEmpty(string source)
 	{
 		Assert.True(PlantUMLSequenceImporter.Import(source).IsEmpty);
 	}
 
 	[Fact]
-	public void ListsTheLinesAnImportLeavesOut()
+	public void DescribeSkippedLines_SkippedLines_ListsThem()
 	{
 		PlantUMLSequenceImportResult result = Import("A -> B", "loop 3 times");
 
