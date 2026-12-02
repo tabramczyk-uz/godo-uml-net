@@ -142,6 +142,112 @@ public static class UMLGeometry
 	}
 
 	/// <summary>
+	/// The side of a line that text set beside it goes on: a unit vector
+	/// perpendicular to <paramref name="direction"/>, pointing up the screen,
+	/// or right for a vertical line. It depends only on the line, not on which
+	/// way it runs, so the text keeps its side when the two ends swap places.
+	/// </summary>
+	public static Vector2 GetTextSide(Vector2 direction)
+	{
+		Vector2 side = new Vector2(-direction.Y, direction.X).Normalized();
+		return side.Y > 0.0f || (side.Y == 0.0f && side.X < 0.0f) ? -side : side;
+	}
+
+	/// <summary>
+	/// The box of size <paramref name="size"/> centred on
+	/// <paramref name="anchor"/> along a line running in
+	/// <paramref name="direction"/> through it, and set off to the line's text
+	/// side (<see cref="GetTextSide"/>) so that the whole box is
+	/// <paramref name="margin"/> clear of the line. Used for the label in the
+	/// middle of a line.
+	/// </summary>
+	public static Rect2 PlaceBesideLine(Vector2 size, Vector2 anchor, Vector2 direction, float margin)
+	{
+		Vector2 side = GetTextSide(direction);
+		Vector2 center = anchor + side * (margin + GetHalfExtent(size, side));
+		return new Rect2(center - size / 2.0f, size);
+	}
+
+	/// <summary>
+	/// The box of size <paramref name="size"/> beside the end of a line that
+	/// leaves <paramref name="node"/> at <paramref name="end"/> and runs on in
+	/// <paramref name="direction"/>, for the multiplicity of that end. The box
+	/// is on the line's text side, like <see cref="PlaceBesideLine"/>, and
+	/// <paramref name="margin"/> clear of the line, of the
+	/// <paramref name="endingLength"/> the end's arrowhead or diamond covers,
+	/// and of <paramref name="node"/>. Where the node reaches out alongside the
+	/// line, the box slides further along it until it is clear.
+	/// </summary>
+	public static Rect2 PlaceAtLineEnd(
+		Vector2 size,
+		Vector2 end,
+		Vector2 direction,
+		Rect2 node,
+		float endingLength,
+		float margin
+	)
+	{
+		Vector2 along = direction.Normalized();
+		Vector2 side = GetTextSide(along);
+		Vector2 center =
+			end
+			+ along * (endingLength + margin + GetHalfExtent(size, along))
+			+ side * (margin + GetHalfExtent(size, side));
+		Rect2 box = new(center - size / 2.0f, size);
+
+		return new Rect2(box.Position + along * GetDistanceToClear(box, along, node.Grow(margin)), size);
+	}
+
+	/// <summary>
+	/// How far a box of <paramref name="size"/> reaches from its centre in
+	/// <paramref name="direction"/> (a unit vector).
+	/// </summary>
+	private static float GetHalfExtent(Vector2 size, Vector2 direction)
+	{
+		return (Mathf.Abs(direction.X) * size.X + Mathf.Abs(direction.Y) * size.Y) / 2.0f;
+	}
+
+	/// <summary>
+	/// The shortest distance, zero or more, that <paramref name="box"/> must
+	/// move in <paramref name="direction"/> to no longer overlap
+	/// <paramref name="obstacle"/>. Touching edges count as clear.
+	///
+	/// The boxes are apart once they are apart on either axis. On each axis
+	/// that the move changes, they come apart once the box's trailing side has
+	/// passed the obstacle's far side.
+	/// </summary>
+	private static float GetDistanceToClear(Rect2 box, Vector2 direction, Rect2 obstacle)
+	{
+		bool apartX = box.Position.X >= obstacle.End.X || box.End.X <= obstacle.Position.X;
+		bool apartY = box.Position.Y >= obstacle.End.Y || box.End.Y <= obstacle.Position.Y;
+		if (apartX || apartY)
+		{
+			return 0.0f;
+		}
+
+		float distance = float.PositiveInfinity;
+		if (direction.X > 0.0f)
+		{
+			distance = Mathf.Min(distance, (obstacle.End.X - box.Position.X) / direction.X);
+		}
+		else if (direction.X < 0.0f)
+		{
+			distance = Mathf.Min(distance, (obstacle.Position.X - box.End.X) / direction.X);
+		}
+
+		if (direction.Y > 0.0f)
+		{
+			distance = Mathf.Min(distance, (obstacle.End.Y - box.Position.Y) / direction.Y);
+		}
+		else if (direction.Y < 0.0f)
+		{
+			distance = Mathf.Min(distance, (obstacle.Position.Y - box.End.Y) / direction.Y);
+		}
+
+		return float.IsPositiveInfinity(distance) ? 0.0f : distance;
+	}
+
+	/// <summary>
 	/// <paramref name="count"/> points evenly spaced around the ellipse
 	/// inscribed in <paramref name="rect"/>, for drawing it as a polygon.
 	/// </summary>

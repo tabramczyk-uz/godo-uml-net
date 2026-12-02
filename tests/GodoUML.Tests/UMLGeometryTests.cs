@@ -170,4 +170,147 @@ public class UMLGeometryTests
 	{
 		Assert.False(Hits(new(0.0f, 150.0f), new(90.0f, 150.0f)));
 	}
+
+	private const float TextMargin = 4.0f;
+	private const float Ending = 16.0f;
+	private static readonly Vector2 TextSize = new(40.0f, 14.0f);
+
+	/// <summary>The node the multiplicity tests' lines leave.</summary>
+	private static readonly Rect2 Node = new(0.0f, 0.0f, 100.0f, 50.0f);
+
+	private static Vector2[] Corners(Rect2 box)
+	{
+		return [box.Position, new(box.End.X, box.Position.Y), box.End, new(box.Position.X, box.End.Y)];
+	}
+
+	/// <summary>
+	/// Every corner of the box is at least the margin away from the line, on
+	/// the line's text side.
+	/// </summary>
+	private static void AssertBesideLine(Rect2 box, Vector2 pointOnLine, Vector2 direction)
+	{
+		Vector2 side = UMLGeometry.GetTextSide(direction);
+		foreach (Vector2 corner in Corners(box))
+		{
+			Assert.True((corner - pointOnLine).Dot(side) >= TextMargin - 0.001f, $"{box} crosses the line");
+		}
+	}
+
+	// [Theory] runs the test once per [InlineData] row, passing the row's values
+	// as the arguments.
+	[Theory]
+	[InlineData(1.0f, 0.0f)]
+	[InlineData(-1.0f, 0.0f)]
+	[InlineData(0.0f, 1.0f)]
+	[InlineData(0.0f, -1.0f)]
+	[InlineData(3.0f, 4.0f)]
+	[InlineData(-3.0f, -4.0f)]
+	[InlineData(3.0f, -4.0f)]
+	[InlineData(-3.0f, 4.0f)]
+	public void CentresALabelOnTheLineAndKeepsItClear(float x, float y)
+	{
+		Vector2 direction = new Vector2(x, y).Normalized();
+		Vector2 midpoint = new(200.0f, 100.0f);
+
+		Rect2 box = UMLGeometry.PlaceBesideLine(TextSize, midpoint, direction, TextMargin);
+
+		Assert.Equal(TextSize, box.Size);
+		Assert.Equal(0.0f, (box.GetCenter() - midpoint).Dot(direction), 3);
+		AssertBesideLine(box, midpoint, direction);
+	}
+
+	[Fact]
+	public void PutsALabelAboveAHorizontalLineAndRightOfAVerticalOne()
+	{
+		Vector2 midpoint = new(200.0f, 100.0f);
+
+		Rect2 above = UMLGeometry.PlaceBesideLine(TextSize, midpoint, Vector2.Right, TextMargin);
+		Assert.Equal(midpoint.Y - TextMargin, above.End.Y, 3);
+		Assert.Equal(midpoint.X, above.GetCenter().X, 3);
+
+		Rect2 right = UMLGeometry.PlaceBesideLine(TextSize, midpoint, Vector2.Down, TextMargin);
+		Assert.Equal(midpoint.X + TextMargin, right.Position.X, 3);
+		Assert.Equal(midpoint.Y, right.GetCenter().Y, 3);
+	}
+
+	[Fact]
+	public void KeepsALabelOnItsSideWhenTheLineIsReversed()
+	{
+		Vector2 midpoint = new(200.0f, 100.0f);
+
+		foreach (Vector2 direction in new[] { Vector2.Right, Vector2.Down, new Vector2(3.0f, 4.0f).Normalized() })
+		{
+			Assert.Equal(
+				UMLGeometry.PlaceBesideLine(TextSize, midpoint, direction, TextMargin),
+				UMLGeometry.PlaceBesideLine(TextSize, midpoint, -direction, TextMargin)
+			);
+		}
+	}
+
+	/// <summary>
+	/// The box is on the line's text side, past the ending along the line, and
+	/// clear of the node, each by at least the margin.
+	/// </summary>
+	private static void AssertClearOfLineEnd(Rect2 box, Vector2 end, Vector2 direction, Rect2 node)
+	{
+		AssertBesideLine(box, end, direction);
+		foreach (Vector2 corner in Corners(box))
+		{
+			Assert.True((corner - end).Dot(direction) >= Ending + TextMargin - 0.001f, $"{box} overlaps the ending");
+		}
+
+		Assert.False(box.Intersects(node.Grow(TextMargin - 0.001f)), $"{box} overlaps the node");
+	}
+
+	[Theory]
+	[InlineData(1.0f, 0.0f)]
+	[InlineData(-1.0f, 0.0f)]
+	[InlineData(0.0f, 1.0f)]
+	[InlineData(0.0f, -1.0f)]
+	[InlineData(1.0f, 1.0f)]
+	[InlineData(-1.0f, -1.0f)]
+	[InlineData(1.0f, -1.0f)]
+	[InlineData(-1.0f, 1.0f)]
+	[InlineData(4.0f, 1.0f)]
+	[InlineData(1.0f, 4.0f)]
+	public void KeepsAMultiplicityClearOfTheLineTheEndingAndTheNode(float x, float y)
+	{
+		Vector2 direction = new Vector2(x, y).Normalized();
+		Vector2 end = UMLGeometry.ClipToRect(Node, Node.GetCenter(), Node.GetCenter() + direction * 1000.0f);
+
+		Rect2 box = UMLGeometry.PlaceAtLineEnd(TextSize, end, direction, Node, Ending, TextMargin);
+
+		Assert.Equal(TextSize, box.Size);
+		AssertClearOfLineEnd(box, end, direction, Node);
+	}
+
+	[Fact]
+	public void PutsAMultiplicityJustPastTheEndingWhenTheNodeIsBehindIt()
+	{
+		// Leaving the right side, all of the node is behind the line's end, so
+		// nothing pushes the box further out than the ending and the margin.
+		Vector2 end = new(100.0f, 25.0f);
+
+		Rect2 box = UMLGeometry.PlaceAtLineEnd(TextSize, end, Vector2.Right, Node, Ending, TextMargin);
+
+		Assert.Equal(new Vector2(100.0f + Ending + TextMargin, 25.0f - TextMargin - TextSize.Y), box.Position);
+	}
+
+	[Fact]
+	public void SlidesAMultiplicityAlongTheLinePastANodeBesideIt()
+	{
+		// A shallow line leaving the bottom of a wide node, down and to the
+		// left. Its text side is up and to the left, back over the node's
+		// bottom, so the box has to move further along the line than the
+		// ending alone asks for, until its top clears the node by the margin.
+		Rect2 wide = new(0.0f, 0.0f, 400.0f, 50.0f);
+		Vector2 direction = new Vector2(-4.0f, 1.0f).Normalized();
+		Vector2 end = UMLGeometry.ClipToRect(wide, wide.GetCenter(), wide.GetCenter() + direction * 1000.0f);
+		Assert.Equal(50.0f, end.Y, 3);
+
+		Rect2 box = UMLGeometry.PlaceAtLineEnd(TextSize, end, direction, wide, Ending, TextMargin);
+
+		AssertClearOfLineEnd(box, end, direction, wide);
+		Assert.Equal(50.0f + TextMargin, box.Position.Y, 3);
+	}
 }
