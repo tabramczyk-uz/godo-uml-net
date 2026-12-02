@@ -9,27 +9,27 @@ public class UMLGeometryTests
 	private static readonly Vector2 End = new(100.0f, 0.0f);
 
 	[Fact]
-	public void MeasuresStraightAcrossToThePointsBetweenTheEnds()
+	public void DistanceToSegment_PointBesideSegment_MeasuresStraightAcross()
 	{
 		Assert.Equal(5.0f, UMLGeometry.DistanceToSegment(new Vector2(40.0f, 5.0f), Start, End), 4);
 		Assert.Equal(5.0f, UMLGeometry.DistanceToSegment(new Vector2(40.0f, -5.0f), Start, End), 4);
 	}
 
 	[Fact]
-	public void MeasuresToTheNearestEndBeyondTheSegment()
+	public void DistanceToSegment_PointBeyondEnd_MeasuresToNearestEnd()
 	{
 		Assert.Equal(5.0f, UMLGeometry.DistanceToSegment(new Vector2(-3.0f, 4.0f), Start, End), 4);
 		Assert.Equal(5.0f, UMLGeometry.DistanceToSegment(new Vector2(103.0f, -4.0f), Start, End), 4);
 	}
 
 	[Fact]
-	public void IsZeroOnTheSegment()
+	public void DistanceToSegment_PointOnSegment_IsZero()
 	{
 		Assert.Equal(0.0f, UMLGeometry.DistanceToSegment(new Vector2(70.0f, 0.0f), Start, End), 4);
 	}
 
 	[Fact]
-	public void HandlesADiagonalSegment()
+	public void DistanceToSegment_DiagonalSegment_MeasuresPerpendicularDistance()
 	{
 		Vector2 end = new(10.0f, 10.0f);
 
@@ -41,7 +41,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void TreatsAZeroLengthSegmentAsAPoint()
+	public void DistanceToSegment_ZeroLengthSegment_TreatsItAsPoint()
 	{
 		Assert.Equal(5.0f, UMLGeometry.DistanceToSegment(new Vector2(3.0f, 4.0f), Start, Start), 4);
 	}
@@ -55,7 +55,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void ClipsToTheSideOfTheRectTheSegmentLeavesThrough()
+	public void ClipToRect_TargetOutside_ClipsToSideSegmentLeavesThrough()
 	{
 		Vector2 center = Box.GetCenter();
 
@@ -64,7 +64,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void ClipsADiagonalToTheNearerSide()
+	public void ClipToRect_Diagonal_ClipsToNearerSide()
 	{
 		// Heading right and down at 45°, the line meets the bottom edge, 50
 		// below the center, long before the right edge, 100 across.
@@ -75,7 +75,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void DoesNotClipPastATargetInsideTheRect()
+	public void ClipToRect_TargetInside_ReturnsTarget()
 	{
 		Vector2 inside = new(150.0f, 60.0f);
 
@@ -93,14 +93,14 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void ClipsToTheEllipseAlongTheAxes()
+	public void ClipToEllipse_TargetAlongAxis_ClipsToEllipse()
 	{
 		Assert.Equal(new Vector2(200.0f, 50.0f), UMLGeometry.ClipToEllipse(Box, new Vector2(300.0f, 50.0f)));
 		Assert.Equal(new Vector2(100.0f, 100.0f), UMLGeometry.ClipToEllipse(Box, new Vector2(100.0f, 200.0f)));
 	}
 
 	[Fact]
-	public void ClipsToTheEllipseOnADiagonal()
+	public void ClipToEllipse_DiagonalTarget_ClipsToEllipse()
 	{
 		Vector2 clipped = UMLGeometry.ClipToEllipse(Box, new Vector2(300.0f, 250.0f));
 
@@ -109,7 +109,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void DoesNotClipPastATargetInsideTheEllipse()
+	public void ClipToEllipse_TargetInside_ReturnsTarget()
 	{
 		Vector2 inside = new(110.0f, 50.0f);
 
@@ -118,7 +118,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void PlacesEllipsePointsOnTheOutline()
+	public void GetEllipsePoints_PlacesPointsOnOutline()
 	{
 		Vector2[] points = UMLGeometry.GetEllipsePoints(Box, 32);
 
@@ -133,40 +133,40 @@ public class UMLGeometryTests
 		UMLGeometry.SegmentIntersectsRect(start, end, Obstacle);
 
 	[Fact]
-	public void FindsASegmentRunningThroughARect()
+	public void SegmentIntersectsRect_SegmentRunningThrough_ReturnsTrue()
 	{
 		Assert.True(Hits(new(0.0f, 150.0f), new(400.0f, 150.0f)));
 		Assert.True(Hits(new(0.0f, 0.0f), new(400.0f, 300.0f)));
 	}
 
 	[Fact]
-	public void FindsASegmentEndingInsideARect()
+	public void SegmentIntersectsRect_SegmentEndingInside_ReturnsTrue()
 	{
 		Assert.True(Hits(new(0.0f, 0.0f), new(150.0f, 150.0f)));
 	}
 
 	[Fact]
-	public void CountsTouchingTheOutline()
+	public void SegmentIntersectsRect_SegmentTouchingOutline_ReturnsTrue()
 	{
 		Assert.True(Hits(new(0.0f, 100.0f), new(400.0f, 100.0f)));
 	}
 
 	[Fact]
-	public void MissesASegmentPassingBesideARect()
+	public void SegmentIntersectsRect_SegmentPassingBeside_ReturnsFalse()
 	{
 		Assert.False(Hits(new(0.0f, 50.0f), new(400.0f, 50.0f)));
 		Assert.False(Hits(new(300.0f, 0.0f), new(300.0f, 400.0f)));
 	}
 
 	[Fact]
-	public void MissesASegmentPassingACornerDiagonally()
+	public void SegmentIntersectsRect_SegmentPassingCornerDiagonally_ReturnsFalse()
 	{
 		// The line x + y = 180 passes the top-left corner (100, 100) on the outside.
 		Assert.False(Hits(new(0.0f, 180.0f), new(180.0f, 0.0f)));
 	}
 
 	[Fact]
-	public void MissesASegmentStoppingShortOfARect()
+	public void SegmentIntersectsRect_SegmentStoppingShort_ReturnsFalse()
 	{
 		Assert.False(Hits(new(0.0f, 150.0f), new(90.0f, 150.0f)));
 	}
@@ -207,7 +207,7 @@ public class UMLGeometryTests
 	[InlineData(-3.0f, -4.0f)]
 	[InlineData(3.0f, -4.0f)]
 	[InlineData(-3.0f, 4.0f)]
-	public void CentresALabelOnTheLineAndKeepsItClear(float x, float y)
+	public void PlaceBesideLine_AnyDirection_CentresBoxOnLineAndKeepsItClear(float x, float y)
 	{
 		Vector2 direction = new Vector2(x, y).Normalized();
 		Vector2 midpoint = new(200.0f, 100.0f);
@@ -220,7 +220,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void PutsALabelAboveAHorizontalLineAndRightOfAVerticalOne()
+	public void PlaceBesideLine_HorizontalOrVerticalLine_PutsBoxAboveOrRight()
 	{
 		Vector2 midpoint = new(200.0f, 100.0f);
 
@@ -234,7 +234,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void KeepsALabelOnItsSideWhenTheLineIsReversed()
+	public void PlaceBesideLine_ReversedLine_KeepsBoxOnSameSide()
 	{
 		Vector2 midpoint = new(200.0f, 100.0f);
 
@@ -273,7 +273,7 @@ public class UMLGeometryTests
 	[InlineData(-1.0f, 1.0f)]
 	[InlineData(4.0f, 1.0f)]
 	[InlineData(1.0f, 4.0f)]
-	public void KeepsAMultiplicityClearOfTheLineTheEndingAndTheNode(float x, float y)
+	public void PlaceAtLineEnd_AnyDirection_KeepsBoxClearOfLineEndingAndNode(float x, float y)
 	{
 		Vector2 direction = new Vector2(x, y).Normalized();
 		Vector2 end = UMLGeometry.ClipToRect(Node, Node.GetCenter(), Node.GetCenter() + direction * 1000.0f);
@@ -285,7 +285,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void PutsAMultiplicityJustPastTheEndingWhenTheNodeIsBehindIt()
+	public void PlaceAtLineEnd_NodeBehindEnd_PutsBoxJustPastEnding()
 	{
 		// Leaving the right side, all of the node is behind the line's end, so
 		// nothing pushes the box further out than the ending and the margin.
@@ -297,7 +297,7 @@ public class UMLGeometryTests
 	}
 
 	[Fact]
-	public void SlidesAMultiplicityAlongTheLinePastANodeBesideIt()
+	public void PlaceAtLineEnd_NodeBesideLine_SlidesBoxAlongLinePastNode()
 	{
 		// A shallow line leaving the bottom of a wide node, down and to the
 		// left. Its text side is up and to the left, back over the node's
