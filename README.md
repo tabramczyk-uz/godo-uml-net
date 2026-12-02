@@ -55,7 +55,7 @@ Designer --> Render : starts
 - **Element types:** `class`, `abstract`, `interface`, `enum`, `node`, `usecase`, `actor`.
 - **Members:** attributes `name: Type` and methods `name(arg: Type): ReturnType`, prefixed with a visibility: `+` public, `-` private, `#` protected, `~` package. Enum values are written as bare names.
 - **Relationships:** `-->` association, `--|>` generalization, `..|>` realization, `..>` dependency, `o--` aggregation, `*--` composition, `--` plain link. Multiplicities go in quotes next to each end, and a label after `:`.
-- **`position: [x, y]`** pins an element on the canvas. Elements without one are placed automatically.
+- **`position: [x, y]`** pins an element on the canvas. Elements without one are placed automatically (see [Automatic layout](#automatic-layout)).
 - `//` starts a comment that runs to the end of the line.
 
 If the text contains an error, the faulty line is reported in the editor and the canvas is greyed out until it is fixed.
@@ -80,6 +80,19 @@ If the text contains an error, the faulty line is reported in the editor and the
 | Zoom | `Ctrl` + mouse wheel, or the **View** menu (which also has **Frame Diagram**) |
 
 Every change made on the canvas is written back into the text, keeping the comments and formatting you typed.
+
+### Automatic layout
+
+Class diagram elements without a `position:` line are placed by the app each time the text changes. These positions are not written into the text. The placement depends only on the text, so the same text always produces the same picture, including after the file is reopened.
+
+- **Pinning:** dropping a dragged element writes its `position:` line, and **Reset Position** removes it again. Pinning or unpinning one element never moves the others. While you drag, unpinned elements in the way move aside, and return when you drag away.
+- **Groups:** elements joined by relationships form a group, and each group is laid out on its own. The groups are then packed side by side, aiming for a roughly 4:3 picture. Elements with no relationships go in a grid below everything else.
+- **Hierarchies:** in a group with a generalization, realization, aggregation or composition, the elements stand in rows, with the parent or whole above the child or part. An element with no parent sits one row above its highest child. Associations and dependencies never decide the row of an element that is in such a relationship. An element joined to the group only by associations or dependencies hangs one row below the element it is joined to. A cycle of hierarchical relationships, such as a loop of compositions, is laid out as a ring of elements.
+- **Associations only:** a group joined only by associations and dependencies is laid out around its most connected element. Its neighbours sit on an arc below it, or on a full ring when there are eight or more, and their own neighbours fan out further away.
+- **Sizes:** each element's size is worked out from its text, and every row and column grows to fit the largest element in it, so wide or tall classes do not overlap their neighbours.
+- **Lines:** relationship lines are straight. Elements are arranged so that lines pass between other elements, not through them. Some lines still cross an element, such as lines to pinned elements, or when three elements in one row are all joined to each other.
+
+PlantUML import and pasting use the same layout to place elements that arrive without positions, and then write a `position:` line for each one.
 
 ### Writing a sequence diagram as text
 
