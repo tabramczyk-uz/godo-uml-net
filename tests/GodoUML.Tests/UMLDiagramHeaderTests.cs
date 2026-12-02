@@ -28,7 +28,7 @@ public class UMLDiagramHeaderTests
 	[InlineData("diagram sequence", UMLDiagramKind.Sequence)]
 	[InlineData("diagram \t sequence  ", UMLDiagramKind.Sequence)]
 	[InlineData("diagram sequence\nparticipant A", UMLDiagramKind.Sequence)]
-	public void ReadsTheKindAHeaderNames(string code, UMLDiagramKind expected)
+	public void Read_HeaderLine_ReturnsNamedKind(string code, UMLDiagramKind expected)
 	{
 		UMLDiagramHeader header = ReadOrFail(code);
 
@@ -44,7 +44,7 @@ public class UMLDiagramHeaderTests
 	[InlineData("class A\nclass B\nA --> B")]
 	[InlineData("node diagram")]
 	[InlineData("class A\ndiagram sequence")]
-	public void WithoutAHeaderTheDiagramIsAClassDiagram(string code)
+	public void Read_NoHeader_ReturnsClassKind(string code)
 	{
 		UMLDiagramHeader header = ReadOrFail(code);
 
@@ -54,7 +54,7 @@ public class UMLDiagramHeaderTests
 	}
 
 	[Fact]
-	public void TheHeaderMayFollowBlankLinesAndComments()
+	public void Read_BlankLinesAndCommentsBeforeHeader_FindsHeader()
 	{
 		UMLDiagramHeader header = ReadOrFail("// Ordering\n\n  \n// by Ann\ndiagram sequence");
 
@@ -63,7 +63,7 @@ public class UMLDiagramHeaderTests
 	}
 
 	[Fact]
-	public void TheHeaderMayCarryATrailingComment()
+	public void Read_TrailingComment_ReturnsKind()
 	{
 		UMLDiagramHeader header = ReadOrFail("diagram sequence // checkout flow");
 
@@ -71,7 +71,7 @@ public class UMLDiagramHeaderTests
 	}
 
 	[Fact]
-	public void AnIndentedDiagramLineIsNotAHeader()
+	public void Read_IndentedDiagramLine_IsNotHeader()
 	{
 		UMLDiagramHeader header = ReadOrFail("\tdiagram sequence");
 
@@ -83,7 +83,7 @@ public class UMLDiagramHeaderTests
 	[InlineData("diagram Sequence", "Unknown diagram kind: Sequence")]
 	[InlineData("diagram", "Missing diagram kind")]
 	[InlineData("diagram sequence class", "A diagram header names exactly one kind")]
-	public void AnUnknownOrMalformedHeaderIsAnError(string header, string expectedMessage)
+	public void Read_UnknownOrMalformedHeader_ReportsError(string header, string expectedMessage)
 	{
 		UMLDiagramHeader result = ReadExpectingFailure("// intro\n" + header + "\nclass A");
 
@@ -94,13 +94,13 @@ public class UMLDiagramHeaderTests
 	[Theory]
 	[InlineData(UMLDiagramKind.Class)]
 	[InlineData(UMLDiagramKind.Sequence)]
-	public void FormatIsReadBackAsTheSameKind(UMLDiagramKind kind)
+	public void Format_EachKind_ReadsBackAsSameKind(UMLDiagramKind kind)
 	{
 		Assert.Equal(kind, ReadOrFail(UMLDiagramHeader.Format(kind)).Kind);
 	}
 
 	[Fact]
-	public void FormatSpellsOutTheHeaderLine()
+	public void Format_SpellsOutHeaderLine()
 	{
 		Assert.Equal("diagram sequence", UMLDiagramHeader.Format(UMLDiagramKind.Sequence));
 	}
@@ -108,19 +108,19 @@ public class UMLDiagramHeaderTests
 	[Theory]
 	[InlineData(UMLDiagramKind.Class)]
 	[InlineData(UMLDiagramKind.Sequence)]
-	public void ANewDiagramIsReadAsTheKindItWasMadeFor(UMLDiagramKind kind)
+	public void NewDiagramCode_EachKind_ReadsBackAsSameKind(UMLDiagramKind kind)
 	{
 		Assert.Equal(kind, ReadOrFail(UMLDiagramHeader.NewDiagramCode(kind)).Kind);
 	}
 
 	[Fact]
-	public void ANewClassDiagramIsEmpty()
+	public void NewDiagramCode_ClassKind_IsEmpty()
 	{
 		Assert.Equal(string.Empty, UMLDiagramHeader.NewDiagramCode(UMLDiagramKind.Class));
 	}
 
 	[Fact]
-	public void ANewSequenceDiagramIsJustItsHeader()
+	public void NewDiagramCode_SequenceKind_IsOnlyHeader()
 	{
 		string code = UMLDiagramHeader.NewDiagramCode(UMLDiagramKind.Sequence);
 
@@ -131,7 +131,7 @@ public class UMLDiagramHeaderTests
 	}
 
 	[Fact]
-	public void RemoveFromBlanksOnlyTheHeaderLine()
+	public void RemoveFrom_CodeWithHeader_BlanksOnlyHeaderLine()
 	{
 		string code = "// intro\ndiagram class // kind\nclass A\nclass B";
 
@@ -141,7 +141,7 @@ public class UMLDiagramHeaderTests
 	}
 
 	[Fact]
-	public void RemoveFromLeavesCodeWithoutAHeaderAlone()
+	public void RemoveFrom_CodeWithoutHeader_LeavesCodeAlone()
 	{
 		string code = "class A\nclass B";
 
@@ -149,7 +149,7 @@ public class UMLDiagramHeaderTests
 	}
 
 	[Fact]
-	public void TheClassParserAcceptsAClassDiagramOnceItsHeaderIsRemoved()
+	public void RemoveFrom_ClassDiagram_LeavesCodeClassParserAccepts()
 	{
 		string code = "diagram class\nclass A\nclass B\nA --> B";
 
