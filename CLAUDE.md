@@ -21,8 +21,10 @@ What remains of the brief is write-up work: a survey of existing UML tools, and 
 ## Design records and task list
 
 - `CONTEXT.md` is the glossary. Use its terms in code, docs and commit messages, and add to it when a new domain term settles.
-- `docs/adr/` records the decisions that are hard to reverse: one pipeline per diagram kind (0001), and the layered layout driven by hierarchical relationships (0002).
-- `docs/tasks.md` is the agreed work queue, untracked and edited only in the main checkout. Its "How to work on a task" section governs branches, commits, merging and manual checks for agents working from it. Outside that workflow, changes stay uncommitted in the main checkout. **Nobody pushes.**
+- `docs/adr/` records the decisions that are hard to reverse: one pipeline per diagram kind behind a shared shell (0001), and the layered layout driven by hierarchical relationships (0002). ADR-0002 has dated amendments (connected groups and radial association groups, straight lines kept clear by placement, cycle compounds, roots and satellites, node sizes), each added when a later task changed the decision.
+- `docs/ideas.md` lists improvements that were weighed and deferred (e.g. network simplex layering, Brandes–Köpf coordinates). They are not tasks; one becomes work only when written into `docs/tasks.md`.
+- `docs/tasks.md` is the agreed work queue, untracked and edited only in the main checkout. Its "How to work on a task" section governs branches, commits, merging and manual checks for agents working from it. `/next-task` claims and does one task in a worktree under `.claude/worktrees/`; `/task-done <id>` does the bookkeeping after the user merges it. Outside that workflow, changes stay uncommitted in the main checkout. **Nobody pushes.**
+- `manual-checks.guml` and `manual-checks-sequence.guml` in the main checkout (untracked) are diagrams with every element kind, for working through tasks' manual checks in the running app.
 
 ## Commands
 
