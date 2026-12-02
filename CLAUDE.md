@@ -33,6 +33,15 @@ dotnet test tests/GodoUML.Tests    # xUnit; runs without Godot
 
 The test project references `GodoUML.csproj` directly and exercises the plain-C# parts — model, parser, code writer, generator, clipboard, document/file format, auto-layout, geometry, PlantUML import/export and round trips. Anything that is a Godot `Node` (the editors, containers, `Main`) is not covered; verifying those means running the app. `tests/.gdignore` keeps Godot from importing the test folder.
 
+Test names follow Roy Osherove's `UnitOfWork_StateUnderTest_ExpectedBehavior`:
+
+- **Unit of work:** the public member the test calls, without its class (`ApplyToUnpositioned`, `Press`, `Parse`). A test about a chain of calls takes a joined use-case name (`ExportThenImport`, `GenerateThenParse`). When no single unit owns the requirement, name the use case that sets it.
+- **State under test:** a noun phrase or state (`SubclassWithoutPosition`, `ShiftHeld`, `EmptyCode`). Leave it out when there is no meaningful condition (`Unit_ExpectedBehavior`); never pad it with `Always` or `AnyInput`.
+- **Expected behavior:** a present-tense statement, starting with a verb when the unit acts (`ReturnsFalse`, `PlacesSuperclassAbove`) or with `Is`/`Has` for a state (`IsEmptyDiagram`).
+- Each part is PascalCase with no articles (`a`, `an`, `the`), and acronyms are spelled as in the code (`PlantUML`, `UML`).
+- A `[Theory]` follows the same scheme; its state names the whole set of inputs its rows cover (`FromEndings_EveryRelationshipType_RoundTrips`). No `DisplayName`.
+- One test class per file, named `<UnitUnderTest>Tests` like its file.
+
 Running the app requires the Godot editor binary (there is no `godot` on PATH). On this machine:
 
 ```bash
