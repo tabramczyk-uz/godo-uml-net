@@ -10,7 +10,7 @@ namespace GodoUML.Tests;
 public class PlantUMLDiagramsTests
 {
 	[Fact]
-	public void ExportsAClassDiagramWithoutAHeader()
+	public void Export_ClassDiagramWithoutHeader_ExportsClassDiagram()
 	{
 		PlantUMLExportResult result = PlantUMLDiagrams.Export("class A\nclass B\nA --|> B");
 
@@ -20,7 +20,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void ExportsAClassDiagramWithAHeaderAndLeavesTheHeaderOut()
+	public void Export_ClassDiagramWithHeader_LeavesHeaderOut()
 	{
 		PlantUMLExportResult result = PlantUMLDiagrams.Export("diagram class\nclass A");
 
@@ -30,7 +30,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void ExportsASequenceDiagramAsAPlantUMLSequenceDiagram()
+	public void Export_SequenceDiagram_ExportsPlantUMLSequenceDiagram()
 	{
 		PlantUMLExportResult result = PlantUMLDiagrams.Export(
 			"diagram sequence\nactor User\nparticipant Shop\nUser -> Shop : order"
@@ -44,7 +44,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void StopsTheExportOnAHeaderError()
+	public void Export_HeaderError_StopsWithError()
 	{
 		PlantUMLExportResult result = PlantUMLDiagrams.Export("// kind\ndiagram nope\nclass A");
 
@@ -55,7 +55,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void StopsTheExportOnAClassDiagramError()
+	public void Export_ClassDiagramError_StopsWithError()
 	{
 		PlantUMLExportResult result = PlantUMLDiagrams.Export("class A\nclass A");
 
@@ -64,7 +64,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void StopsTheExportOnASequenceDiagramError()
+	public void Export_SequenceDiagramError_StopsWithError()
 	{
 		PlantUMLExportResult result = PlantUMLDiagrams.Export(
 			"diagram sequence\nparticipant Shop\nShop -> Bank"
@@ -75,7 +75,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void ImportsAPlantUMLSequenceDiagramAsASequenceDiagram()
+	public void Import_PlantUMLSequenceDiagram_ReturnsSequenceDiagramCode()
 	{
 		PlantUMLDiagramImport result = PlantUMLDiagrams.Import(
 			"@startuml\nactor User\nUser -> Shop : order\n@enduml"
@@ -92,7 +92,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void ImportsAPlantUMLClassDiagramAsAClassDiagram()
+	public void Import_PlantUMLClassDiagram_ReturnsClassDiagramCode()
 	{
 		PlantUMLDiagramImport result = PlantUMLDiagrams.Import(
 			"@startuml\nclass A\nclass B\nA <|-- B\n@enduml"
@@ -111,7 +111,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void ListsTheLinesASequenceDiagramImportSkips()
+	public void Import_SequenceDiagramWithUnsupportedLines_ListsSkippedLines()
 	{
 		PlantUMLDiagramImport result = PlantUMLDiagrams.Import(
 			"@startuml\nparticipant A\nalt ok\nA -> A\nend\n@enduml"
@@ -123,7 +123,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void ReportsAnEmptyImportWhenNothingCanBeImported()
+	public void Import_NothingImportable_IsEmpty()
 	{
 		PlantUMLDiagramImport result = PlantUMLDiagrams.Import("@startuml\n@enduml");
 
@@ -131,7 +131,7 @@ public class PlantUMLDiagramsTests
 	}
 
 	[Fact]
-	public void ExportThenImportGivesBackTheSequenceDiagramCode()
+	public void ExportThenImport_SequenceDiagram_ReturnsSameCode()
 	{
 		const string code =
 			"diagram sequence\n\nactor User\nparticipant Shop\n\n"
