@@ -5,7 +5,7 @@ namespace GodoUML.Tests;
 public class UMLDocumentTests
 {
 	[Fact]
-	public void StartsUntitledAndUnmodified()
+	public void Constructor_IsUntitledAndUnmodified()
 	{
 		var document = new UMLDocument();
 
@@ -16,7 +16,7 @@ public class UMLDocumentTests
 	}
 
 	[Fact]
-	public void CountsUndoingBackToTheSavedCodeAsUnmodified()
+	public void IsModified_CodeUndoneBackToSavedCode_ReturnsFalse()
 	{
 		var document = new UMLDocument();
 		document.MarkSaved("C:/diagrams/shop.guml", "class A\n");
@@ -26,7 +26,7 @@ public class UMLDocumentTests
 	}
 
 	[Fact]
-	public void TakesItsNameFromTheSavedPath()
+	public void MarkSaved_Path_TakesNameFromPath()
 	{
 		var document = new UMLDocument();
 		document.MarkSaved("C:/diagrams/shop.guml", "class A\n");
@@ -36,7 +36,7 @@ public class UMLDocumentTests
 	}
 
 	[Fact]
-	public void MarksUnsavedChangesInTheTitle()
+	public void GetTitle_UnsavedChanges_MarksTitleWithAsterisk()
 	{
 		var document = new UMLDocument();
 		Assert.Equal("Untitled - GodoUML", document.GetTitle("", "GodoUML"));

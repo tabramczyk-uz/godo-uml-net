@@ -16,7 +16,7 @@ public class SequenceDiagramTests
 	private static SequenceParticipant User => Shop.Participants[0];
 
 	[Fact]
-	public void RejectsRenamingToANameAnotherParticipantHas()
+	public void DescribeRenameProblem_NameAnotherParticipantHas_ReportsDuplicate()
 	{
 		Assert.Equal(
 			"There is already a participant named \"Shop\".",
@@ -30,7 +30,7 @@ public class SequenceDiagramTests
 	[InlineData("Customer")]
 	[InlineData("User")]
 	[InlineData("shop")]
-	public void AllowsAFreeNameTheSameNameOrADifferentCase(string newName)
+	public void DescribeRenameProblem_FreeSameOrRecasedName_ReturnsNull(string newName)
 	{
 		Assert.Null(Shop.DescribeRenameProblem(User, newName));
 	}
@@ -39,7 +39,7 @@ public class SequenceDiagramTests
 	[InlineData("")]
 	[InlineData("My User")]
 	[InlineData("2User")]
-	public void ReportsANameTheLanguageDoesNotAllow(string newName)
+	public void DescribeRenameProblem_DisallowedName_ReportsInvalidName(string newName)
 	{
 		Assert.Equal(
 			UMLSyntax.DescribeInvalidNodeName(newName),

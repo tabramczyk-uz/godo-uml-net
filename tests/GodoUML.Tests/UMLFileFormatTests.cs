@@ -13,13 +13,13 @@ public class UMLFileFormatTests
 	[InlineData(Error.Unauthorized, "You do not have permission to access it.")]
 	[InlineData(Error.FileAlreadyInUse, "Another program is using it.")]
 	[InlineData(Error.FileCantWrite, "It could not be written. The disk may be full or read-only.")]
-	public void DescribesFileErrorsInPlainWords(Error error, string description)
+	public void DescribeError_KnownFileError_ReturnsPlainWords(Error error, string description)
 	{
 		Assert.Equal(description, UMLFileFormat.DescribeError(error));
 	}
 
 	[Fact]
-	public void NamesTheCodeOfErrorsItHasNoWordsFor()
+	public void DescribeError_UnknownError_NamesErrorCode()
 	{
 		Assert.Equal("Something went wrong (OutOfMemory).", UMLFileFormat.DescribeError(Error.OutOfMemory));
 	}
@@ -30,7 +30,7 @@ public class UMLFileFormatTests
 	[InlineData("C:/diagrams/shop.GUML", "C:/diagrams/shop.GUML")]
 	[InlineData("C:/diagrams/shop.txt", "C:/diagrams/shop.txt.guml")]
 	[InlineData("C:/diagrams.v2/shop", "C:/diagrams.v2/shop.guml")]
-	public void AddsTheExtensionOnlyWhenItIsMissing(string path, string expected)
+	public void WithExtension_Path_AddsExtensionOnlyWhenMissing(string path, string expected)
 	{
 		Assert.Equal(expected, UMLFileFormat.WithExtension(path));
 	}
@@ -40,13 +40,13 @@ public class UMLFileFormatTests
 	[InlineData("class A\rclass B", "class A\nclass B")]
 	[InlineData("class A\nclass B\n", "class A\nclass B\n")]
 	[InlineData("class A\r\n\r\nclass B", "class A\n\nclass B")]
-	public void NormalizesLineEndingsToLineFeeds(string text, string expected)
+	public void NormalizeLineEndings_CarriageReturns_ConvertsToLineFeeds(string text, string expected)
 	{
 		Assert.Equal(expected, UMLFileFormat.NormalizeLineEndings(text));
 	}
 
 	[Fact]
-	public void ReadsAWindowsLineEndedFileAsTheSameDiagram()
+	public void NormalizeLineEndings_WindowsFile_ParsesAsSameDiagram()
 	{
 		string windows = "class Foo\r\n\tposition: [10, 20]\r\nclass Bar\r\nFoo --> Bar // uses\r\n";
 
@@ -58,7 +58,7 @@ public class UMLFileFormatTests
 	}
 
 	[Fact]
-	public void FiltersFileDialogsToGumlFiles()
+	public void DialogFilter_ListsGumlFiles()
 	{
 		Assert.Equal("*.guml ; GodoUML Diagram", UMLFileFormat.DialogFilter);
 	}

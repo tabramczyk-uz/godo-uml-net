@@ -17,7 +17,7 @@ public class UMLRelationshipTypeTests
 	[InlineData(UMLRelationshipEnding.None, UMLRelationshipEnding.HollowTriangle, true, UMLRelationshipType.Realization, UMLRelationshipDirection.Forward)]
 	[InlineData(UMLRelationshipEnding.HollowDiamond, UMLRelationshipEnding.None, false, UMLRelationshipType.Aggregation, UMLRelationshipDirection.Backward)]
 	[InlineData(UMLRelationshipEnding.None, UMLRelationshipEnding.FilledDiamond, false, UMLRelationshipType.Composition, UMLRelationshipDirection.Forward)]
-	public void ReadsTheRelationshipFromItsEndings(
+	public void FromEndings_EndingsAndDash_ReturnsTypeAndDirection(
 		UMLRelationshipEnding fromEnding,
 		UMLRelationshipEnding toEnding,
 		bool isDashed,
@@ -42,7 +42,7 @@ public class UMLRelationshipTypeTests
 	[InlineData(UMLRelationshipEnding.OpenArrow, UMLRelationshipEnding.FilledDiamond, UMLRelationshipType.Composition, UMLRelationshipDirection.Forward)]
 	[InlineData(UMLRelationshipEnding.FilledDiamond, UMLRelationshipEnding.HollowDiamond, UMLRelationshipType.Composition, UMLRelationshipDirection.Backward)]
 	[InlineData(UMLRelationshipEnding.HollowTriangle, UMLRelationshipEnding.HollowDiamond, UMLRelationshipType.Aggregation, UMLRelationshipDirection.Forward)]
-	public void LetsTheStrongerEndingDecideWhenTheEndsDiffer(
+	public void FromEndings_DifferentEndings_LetsStrongerEndingDecide(
 		UMLRelationshipEnding fromEnding,
 		UMLRelationshipEnding toEnding,
 		UMLRelationshipType expectedType,
@@ -64,7 +64,7 @@ public class UMLRelationshipTypeTests
 	[Theory]
 	[InlineData(UMLRelationshipEnding.HollowDiamond, UMLRelationshipType.Aggregation)]
 	[InlineData(UMLRelationshipEnding.FilledDiamond, UMLRelationshipType.Composition)]
-	public void IgnoresADashedLineOnADiamond(UMLRelationshipEnding ending, UMLRelationshipType expectedType)
+	public void FromEndings_DashedDiamond_IgnoresDash(UMLRelationshipEnding ending, UMLRelationshipType expectedType)
 	{
 		UMLRelationshipTypeExtensions.FromEndings(
 			ending,
@@ -99,7 +99,7 @@ public class UMLRelationshipTypeTests
 
 	[Theory]
 	[MemberData(nameof(EveryRelationship))]
-	public void ReadsBackTheEndingsEveryRelationshipIsDrawnWith(
+	public void FromEndings_EveryRelationshipType_RoundTrips(
 		UMLRelationshipType type,
 		UMLRelationshipDirection direction
 	)
@@ -126,7 +126,7 @@ public class UMLRelationshipTypeTests
 	[InlineData(UMLRelationshipType.Composition, true)]
 	[InlineData(UMLRelationshipType.Association, false)]
 	[InlineData(UMLRelationshipType.Dependency, false)]
-	public void KnowsWhichRelationshipsAreHierarchical(UMLRelationshipType type, bool expected)
+	public void IsHierarchical_EachRelationshipType_ReturnsWhetherHierarchical(UMLRelationshipType type, bool expected)
 	{
 		Assert.Equal(expected, type.IsHierarchical());
 	}

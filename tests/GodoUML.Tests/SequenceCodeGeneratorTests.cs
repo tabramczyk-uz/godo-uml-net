@@ -15,13 +15,13 @@ public class SequenceCodeGeneratorTests
 	}
 
 	[Fact]
-	public void AnEmptyDiagramIsJustTheHeader()
+	public void Generate_EmptyDiagram_ReturnsOnlyHeader()
 	{
 		Assert.Equal("diagram sequence\n", SequenceCodeGenerator.Generate(new SequenceDiagram()));
 	}
 
 	[Fact]
-	public void WritesTheHeaderTheParticipantsAndThenTheMessages()
+	public void Generate_ParticipantsAndMessages_WritesHeaderThenParticipantsThenMessages()
 	{
 		var diagram = new SequenceDiagram();
 		var customer = new SequenceParticipant("Customer", SequenceParticipantKind.Actor);
@@ -45,7 +45,7 @@ public class SequenceCodeGeneratorTests
 	}
 
 	[Fact]
-	public void GeneratedCodeReadsBackAsTheSameDiagram()
+	public void GenerateThenParse_ReturnsSameDiagram()
 	{
 		string source =
 			"diagram sequence\n// comments are not kept\nparticipant A\nA -> A\nactor B\n"

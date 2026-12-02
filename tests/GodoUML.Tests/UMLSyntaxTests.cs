@@ -11,7 +11,7 @@ public class UMLSyntaxTests
 	[InlineData("_internal")]
 	[InlineData("Order2")]
 	[InlineData("snake_case_name")]
-	public void FindsNothingWrongWithAValidName(string name)
+	public void DescribeInvalidNodeName_ValidName_ReturnsNull(string name)
 	{
 		Assert.Null(UMLSyntax.DescribeInvalidNodeName(name));
 	}
@@ -19,13 +19,13 @@ public class UMLSyntaxTests
 	[Theory]
 	[InlineData("")]
 	[InlineData(null)]
-	public void RejectsAnEmptyName(string name)
+	public void DescribeInvalidNodeName_EmptyOrNullName_ReportsEmptyName(string name)
 	{
 		Assert.Equal("A node name cannot be empty.", UMLSyntax.DescribeInvalidNodeName(name));
 	}
 
 	[Fact]
-	public void RejectsALeadingDigit()
+	public void DescribeInvalidNodeName_LeadingDigit_ReportsDigit()
 	{
 		Assert.Equal(
 			"\"2Fast\" starts with a digit. Node names must start with a letter or an underscore.",
@@ -39,7 +39,7 @@ public class UMLSyntaxTests
 	[InlineData("Order-Line", "\"-\"")]
 	[InlineData("Łódź", "\"Ł\"")]
 	[InlineData("Café", "\"é\"")]
-	public void PointsAtTheFirstCharacterANameCannotContain(string name, string what)
+	public void DescribeInvalidNodeName_DisallowedCharacter_NamesFirstSuchCharacter(string name, string what)
 	{
 		Assert.Equal(
 			$"\"{name}\" contains {what}. Node names can only use the letters A-Z, digits and underscores.",

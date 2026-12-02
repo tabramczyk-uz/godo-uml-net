@@ -9,7 +9,7 @@ public class UMLNotationTests
 	[Theory]
 	[InlineData(UMLNodeType.Interface, "«interface»")]
 	[InlineData(UMLNodeType.Enum, "«enumeration»")]
-	public void NamesTheStereotypeOfInterfacesAndEnumerations(UMLNodeType type, string stereotype)
+	public void GetStereotype_InterfaceOrEnum_ReturnsStereotype(UMLNodeType type, string stereotype)
 	{
 		Assert.Equal(stereotype, UMLNotation.GetStereotype(type));
 	}
@@ -20,7 +20,7 @@ public class UMLNotationTests
 	[InlineData(UMLNodeType.AbstractClass)]
 	[InlineData(UMLNodeType.UseCase)]
 	[InlineData(UMLNodeType.Actor)]
-	public void GivesOtherNodeTypesNoStereotype(UMLNodeType type)
+	public void GetStereotype_OtherNodeType_ReturnsNull(UMLNodeType type)
 	{
 		Assert.Null(UMLNotation.GetStereotype(type));
 	}

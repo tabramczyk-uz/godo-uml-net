@@ -14,7 +14,7 @@ public class UMLDiagramTests
 	private static readonly UMLDiagram Shop = Parse("class Customer\nclass Order\nCustomer --> Order\n");
 
 	[Fact]
-	public void RejectsRenamingToANameAnotherNodeHas()
+	public void DescribeRenameProblem_NameAnotherNodeHas_ReportsDuplicate()
 	{
 		Assert.Equal(
 			"There is already a node named \"Order\".",
@@ -28,13 +28,13 @@ public class UMLDiagramTests
 	[InlineData("Client")]
 	[InlineData("Customer")]
 	[InlineData("order")]
-	public void AllowsAFreeNameTheSameNameOrADifferentCase(string newName)
+	public void DescribeRenameProblem_FreeSameOrRecasedName_ReturnsNull(string newName)
 	{
 		Assert.Null(Shop.DescribeRenameProblem(Shop.FindNode("Customer"), newName));
 	}
 
 	[Fact]
-	public void ReportsAnInvalidNameBeforeLookingForDuplicates()
+	public void DescribeRenameProblem_InvalidName_ReportsInvalidNameFirst()
 	{
 		Assert.Equal(
 			UMLSyntax.DescribeInvalidNodeName("My Order"),
@@ -43,7 +43,7 @@ public class UMLDiagramTests
 	}
 
 	[Fact]
-	public void KeepsARenameTheParserWouldRejectFromGettingThrough()
+	public void DescribeRenameProblem_RenameParserWouldReject_ReturnsProblem()
 	{
 		UMLNode customer = Shop.FindNode("Customer");
 		Assert.NotNull(Shop.DescribeRenameProblem(customer, "Order"));
