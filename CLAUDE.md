@@ -33,7 +33,7 @@ dotnet build                       # compiles to .godot/mono/temp/bin/Debug/Godo
 dotnet test tests/GodoUML.Tests    # xUnit; runs without Godot
 ```
 
-The test project references `GodoUML.csproj` directly and exercises the plain-C# parts — model, parser, code writer, generator, clipboard, document/file format, auto-layout, geometry, PlantUML import/export and round trips. Anything that is a Godot `Node` (the editors, containers, `Main`) is not covered; verifying those means running the app. `tests/.gdignore` keeps Godot from importing the test folder.
+The test project references `GodoUML.csproj` directly and exercises the plain-C# parts of both diagram kinds — models, diagram header, parsers, code writers, generators, clipboard, document/file format, auto-layout and node sizes, geometry, relationship lines, sequence layout, both selections, PlantUML import/export and round trips. Anything that is a Godot `Node` (the code editor, canvases, containers, `Main`), and the controllers that drive them, is not covered; verifying those means running the app. `tests/.gdignore` keeps Godot from importing the test folder.
 
 Test names follow Roy Osherove's `UnitOfWork_StateUnderTest_ExpectedBehavior`:
 
