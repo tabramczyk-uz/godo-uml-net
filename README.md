@@ -17,7 +17,9 @@ To update, delete the old folder and extract the new release in its place. To un
 
 The window is split in two: a **code editor** on the left and a **diagram canvas** on the right. Both show the same diagram — edit either one and the other follows.
 
-### Writing a diagram as text
+GodoUML edits two kinds of diagram: **class diagrams** and **sequence diagrams**. A file holds one diagram of one kind. The kind is named on the first line of the text, `diagram class` or `diagram sequence`. Without that line the diagram is a class diagram, so it is only needed for sequence diagrams. Comments and blank lines may come before it. If you change it, the matching canvas appears. The existing text is not converted, so lines that do not fit the new kind are reported as errors.
+
+### Writing a class diagram as text
 
 Each element is declared on its own line, with its contents indented by **one tab** underneath. Relationships go on their own lines:
 
@@ -58,7 +60,7 @@ Designer --> Render : starts
 
 If the text contains an error, the faulty line is reported in the editor and the canvas is greyed out until it is fixed.
 
-### Editing on the canvas
+### Editing a class diagram on the canvas
 
 | Action | How |
 | --- | --- |
@@ -78,6 +80,53 @@ If the text contains an error, the faulty line is reported in the editor and the
 | Zoom | `Ctrl` + mouse wheel, or the **View** menu (which also has **Frame Diagram**) |
 
 Every change made on the canvas is written back into the text, keeping the comments and formatting you typed.
+
+### Writing a sequence diagram as text
+
+A sequence diagram starts with `diagram sequence`. Every other line declares a participant or sends a message, with no indentation:
+
+```
+diagram sequence
+
+actor User
+participant Shop
+participant Bank
+
+User -> Shop : order
+Shop -> Bank : charge
+Bank --> Shop : ok
+Shop ->> Shop : log
+Shop --> User : receipt
+```
+
+- **Participants:** `participant Name` is drawn as a box, `actor Name` as a stick figure. They stand left to right in the order they are declared, each with a dashed lifeline below it. A participant must be declared before a message uses it.
+- **Messages:** `->` synchronous (filled arrowhead), `->>` asynchronous (open arrowhead), `-->` reply (dashed, open arrowhead), each followed by an optional label after `:`. Messages run top to bottom in the order they are written. A message from a participant to itself is drawn as a loop.
+- **Activation bars** are never written. They are worked out from the messages:
+  - A synchronous message starts an activation on its receiver.
+  - The next reply from the receiver back to the caller ends it.
+  - A call made during an activation nests inside it.
+  - A call that is never answered runs to the bottom of the lifeline.
+  - A reply with no open call is drawn but ends nothing.
+  - Asynchronous messages neither start nor end one.
+- There is no `position:` line: the order of the lines is the layout. The participants are spaced so that every label fits between its lifelines.
+- `//` comments work as in class diagrams.
+
+### Editing a sequence diagram on the canvas
+
+| Action | How |
+| --- | --- |
+| Add a participant | **Add → Participant** or **Add → Actor**; it is declared after the last one |
+| Add a message | **Message** menu → pick a kind, click the sender's lifeline, then click the receiver's lifeline at the height where the message should go; click the same lifeline twice for a message to itself |
+| Select | Click a participant's head or a message |
+| Reorder participants | Drag a participant's head sideways past its neighbour |
+| Reorder messages | Drag a message up or down |
+| Rename a participant | Double-click its head, or right-click → **Rename…**; every message using it is renamed too |
+| Delete | `Delete`, or right-click → **Delete Participant** / **Delete Message**; deleting a participant deletes its messages too |
+| Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
+| Cancel the current action | `Esc` (or right-click while adding a message) |
+| Pan and zoom | As on the class diagram canvas |
+
+The sequence canvas selects one participant or message at a time. It has no box selection and no copy and paste.
 
 ### Files and PlantUML
 
