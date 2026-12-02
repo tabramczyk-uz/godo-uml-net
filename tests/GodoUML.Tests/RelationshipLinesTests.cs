@@ -31,7 +31,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void RunsBetweenTheFacingSidesOfTwoBoxes()
+	public void TryGetEdges_TwoBoxes_RunsBetweenFacingSides()
 	{
 		UMLDiagram diagram = Parse("class A\nclass B\nA --> B\n");
 		RelationshipLines lines = LinesBetween(new()
@@ -46,7 +46,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void MeetsAUseCaseAtItsEllipse()
+	public void TryGetEdges_UseCase_MeetsItsEllipse()
 	{
 		// Diagonally below-right of the use case, the line leaves the ellipse
 		// before it reaches the bounding box's corner.
@@ -64,7 +64,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void HasNoLineBetweenBoxesOnTopOfEachOther()
+	public void TryGetEdges_OverlappingBoxes_ReturnsFalse()
 	{
 		UMLDiagram diagram = Parse("class A\nclass B\nA --> B\n");
 		Rect2 box = new(0.0f, 0.0f, 100.0f, 50.0f);
@@ -88,7 +88,7 @@ public class RelationshipLinesTests
 	});
 
 	[Fact]
-	public void PicksTheLineClosestToThePoint()
+	public void GetRelationshipAt_PointNearLine_ReturnsClosestLine()
 	{
 		Assert.Same(
 			Triangle.Relationships[0],
@@ -101,7 +101,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void PicksTheNearerOfTwoLinesInReach()
+	public void GetRelationshipAt_TwoLinesInReach_ReturnsNearer()
 	{
 		// Two parallel lines, along y = 10 and y = 40, both in reach of a point
 		// between them.
@@ -125,7 +125,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void PicksNothingFartherThanTheGivenDistance()
+	public void GetRelationshipAt_PointBeyondDistance_ReturnsNull()
 	{
 		Assert.Null(TriangleLines.GetRelationshipAt(Triangle.Relationships, new Vector2(200.0f, 32.0f), 6.0f));
 	}
@@ -157,7 +157,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void CentresTheLabelAboveTheMiddleOfTheLine()
+	public void GetTextBoxes_Label_CentresItAboveMiddleOfLine()
 	{
 		// The line runs along y = 25 from x = 100 to 300.
 		Rect2 label = TextBoxes("class A\nclass B\nA --> B : owns\n", Left, Right)["owns"];
@@ -168,7 +168,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void KeepsTheTextsAboveTheLineWhenTheNodesSwapPlaces()
+	public void GetTextBoxes_NodesSwapped_KeepsTextsAboveLine()
 	{
 		const string Code = "class A\nclass B\nA \"1\" <--> \"0..*\" B : owns\n";
 
@@ -184,7 +184,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void PutsEachMultiplicityPastItsEndingAndClearOfItsNode()
+	public void GetTextBoxes_MultiplicitiesWithEndings_PutsEachPastEndingAndClearOfNode()
 	{
 		// An arrowhead at each end, each 16 long.
 		const string Code = "class A\nclass B\nA \"1\" <--> \"0..*\" B\n";
@@ -199,7 +199,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void StartsAMultiplicityAMarginFromAnEndWithoutAnEnding()
+	public void GetTextBoxes_EndWithoutEnding_StartsMultiplicityMarginFromEnd()
 	{
 		Rect2 box = TextBoxes("class A\nclass B\nA \"1\" -- B\n", Left, Right)["1"];
 
@@ -207,7 +207,7 @@ public class RelationshipLinesTests
 	}
 
 	[Fact]
-	public void PlacesNoTextsWithoutALine()
+	public void GetTextBoxes_NoLine_ReturnsNoBoxes()
 	{
 		Assert.Empty(TextBoxes("class A\nclass B\nA \"1\" --> \"2\" B : owns\n", Left, Left));
 	}
